@@ -10,14 +10,14 @@ export function sectionViews(section: CrmSection, area?: ServiceArea): CrmView[]
   if (area === 'engineers') return ['acts'];
   return [];
 }
-export function isSupportCustomer(phone: string, tickets: { phone: string }[]): boolean {
+export function isSupportCustomer(phone: string, tickets: { phone: string; status?: string | null }[]): boolean {
   const key = phone.replace(/\D/g, '').slice(-9);
-  return key.length === 9 && tickets.some(t => t.phone.replace(/\D/g, '').slice(-9) === key);
+  return key.length === 9 && tickets.some(t => t.status !== 'resolved' && t.phone.replace(/\D/g, '').slice(-9) === key);
 }
 export function validSection(value: string | null): CrmSection | null {
   return value === 'sales' || value === 'service' || value === 'user' || value === 'admin' ? value : null;
 }
 /** A chat belongs to technical support while the customer is in support mode, wrote from the app, or has a ticket; otherwise sales. */
-export function isSupportChat(c: { phone: string; app_chat?: boolean | null; support_mode?: boolean | null }, tickets: { phone: string }[]): boolean {
+export function isSupportChat(c: { phone: string; app_chat?: boolean | null; support_mode?: boolean | null }, tickets: { phone: string; status?: string | null }[]): boolean {
   return !!c.support_mode || !!c.app_chat || isSupportCustomer(c.phone, tickets);
 }
