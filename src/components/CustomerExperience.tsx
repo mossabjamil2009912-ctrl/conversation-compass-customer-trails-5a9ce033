@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { SupportAlerts } from '@/components/SupportAlerts';
 import { useServerFn } from '@tanstack/react-start';
 import { QuoteBuilder } from '@/components/QuoteBuilder';
 import { CustomerVisLayer } from '@/components/CustomerVisLayer';
@@ -18,6 +19,8 @@ export function CustomerExperience({ pw = '', editing = false, publicEntry = fal
   const hiddenSet = useMemo(() => new Set(hidden), [hidden]);
   const pending = useRef(Promise.resolve());
   const [systems, setSystems] = useState(false);
+  const [chatOpen, setChatOpen] = useState(false), [openReq, setOpenReq] = useState(0), [unseen, setUnseen] = useState(0);
+  const openSupport = useCallback(() => { setSystems(false); setOpenReq((n) => n + 1); }, []);
   useBackLayer(systems, () => setSystems(false));
   useEffect(() => enterCustomerMode(), []);
   useEffect(() => {
@@ -40,9 +43,10 @@ export function CustomerExperience({ pw = '', editing = false, publicEntry = fal
   };
   if (!ready) return <p role="status" className="p-8 text-center text-sm text-muted-foreground">{failed ? 'تعذر الفتح؛ تحقق من الاتصال' : 'جارٍ الفتح...'}</p>;
   return <div className="flex h-full min-h-0 flex-col">
+    {publicEntry && <SupportAlerts chatOpen={chatOpen} onOpen={openSupport} onCount={setUnseen} />}
     {error && <p role="alert" className="p-2 text-sm text-destructive">{error}</p>}
     <div className="min-h-0 flex-1"><CustomerVisLayer editing={editing} hidden={hiddenSet} onToggle={toggle}>
-      {systems || editing ? <QuoteBuilder pw={pw} userMode customerMode presetPhone={ready.phone} /> : <CustomerStart canChat={publicEntry} previewPw={publicEntry ? undefined : pw || undefined} onSystems={() => setSystems(true)} />}
+      {systems || editing ? <QuoteBuilder pw={pw} userMode customerMode presetPhone={ready.phone} /> : <CustomerStart canChat={publicEntry} openReq={openReq} unseen={unseen} onChatChange={setChatOpen} previewPw={publicEntry ? undefined : pw || undefined} onSystems={() => setSystems(true)} />}
     </CustomerVisLayer></div>
   </div>;
 }
