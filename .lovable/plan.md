@@ -23,3 +23,23 @@
 - In-app: lightweight poll (every ~10s, only outside the chat) in `CustomerExperience` comparing latest agent message with a "last seen" marker kept in memory/session; toast + sound + badge; foreground `onMessage` also triggers the toast. Opening chat clears the badge.
 - Back-layer rules unchanged; toast is not a dismissible layer.
 - Test: unit test for "should notify" rule (agent message, customer not in chat → notify; in chat → no).
+
+---
+
+# تسجيل الاسم والرقم في الدعم الفني (إضافة)
+
+## السلوك المطلوب
+- أول مرة يفتح العميل الدعم الفني: يجب كتابة **الاسم** و**رقم الجوال** معاً (الاثنان إلزاميان).
+- الرقم: **9 أرقام بالضبط**، ويبدأ بـ 77 أو 78 أو 71 أو 70 أو 73. غير ذلك تظهر رسالة: «رقم غير صحيح: 9 أرقام تبدأ بـ 77 أو 78 أو 71 أو 70 أو 73».
+- بعد التسجيل يُحفظ الاسم والرقم، ولا تظهر خانات التعديل للعميل؛ يظهر فقط اسمه ورقمه مع زر «طلب تعديل البيانات».
+- «طلب تعديل البيانات»: يكتب العميل الاسم/الرقم الجديد، فيصل طلب إلى فريق الدعم في CRM داخل محادثة العميل مع زرّي «قبول» و«رفض».
+  - قبول: تتحدث البيانات ويصل العميل تنبيه «تمت الموافقة على تعديل بياناتك».
+  - رفض: تبقى البيانات القديمة ويصله «تم رفض طلب التعديل».
+- لا يستطيع العميل إرسال طلب جديد وهناك طلب معلّق.
+
+## Technical details
+- Validation rule `isValidSupportPhone(d) = /^(77|78|71|70|73)\d{7}$/` in `src/lib/support-phone.ts` (accept optional 967/00967 prefix stripped before check); used client + server in `supportStart`. Unit tests per prefix, wrong length, wrong prefix.
+- `supportStart` requires `name` (1–120); stores `customers.name` once; the session is bound to that phone (existing `supportSince` kept). Once registered, `supportSend` ignores any `name` input.
+- New table `support_profile_requests (id, customer_id, new_name, new_phone, status pending|approved|rejected, created_at, decided_at)`, grants to service_role only, RLS on, no client policies; partial unique index on (customer_id) where status='pending'.
+- Server fns: `supportRequestEdit` (customer session), `listProfileRequests` / `decideProfileRequest` (dashboard password, CRM). Approval updates `customers.name/phone` (phone change rebinds the session on next `supportState`) and inserts a system agent message, which also triggers the push/in-app notification from part one.
+- CRM chat header shows a pending-request card with accept/reject.
