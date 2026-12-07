@@ -40,7 +40,7 @@ export function AccessLogin({ onOk }: { onOk: (mode: "user" | "admin", password:
         {(['sales', 'service', 'user', 'admin'] as const).map((item) => {
           const Icon = item === 'sales' ? ShoppingCart : item === 'service' ? Headphones : item === 'user' ? User : ShieldCheck;
           return <Button key={item} variant={section === item ? 'default' : 'outline'} className="h-14 justify-start px-5" aria-pressed={section === item} disabled={busy} onClick={async () => {
-            setSection(item); setPassword(''); setError('');
+            setSection(item); setPassword(item === 'admin' ? (rememberedAdmin() ?? '') : ''); setError('');
             if (item === 'admin' || item === 'user') return;
             setBusy(true);
             try {
