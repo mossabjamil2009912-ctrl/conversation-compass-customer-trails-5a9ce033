@@ -29,17 +29,14 @@
 # تسجيل الاسم والرقم في الدعم الفني (إضافة)
 
 ## السلوك المطلوب
-- أول مرة يفتح العميل الدعم الفني: يجب كتابة **الاسم** و**رقم الجوال** معاً (الاثنان إلزاميان).
-- الرقم: **9 أرقام بالضبط**، ويبدأ بـ 77 أو 78 أو 71 أو 70 أو 73. غير ذلك تظهر رسالة: «رقم غير صحيح: 9 أرقام تبدأ بـ 77 أو 78 أو 71 أو 70 أو 73».
-- بعد التسجيل يُحفظ الاسم والرقم، ولا تظهر خانات التعديل للعميل؛ يظهر فقط اسمه ورقمه مع زر «طلب تعديل البيانات».
-- «طلب تعديل البيانات»: يكتب العميل الاسم/الرقم الجديد، فيصل طلب إلى فريق الدعم في CRM داخل محادثة العميل مع زرّي «قبول» و«رفض».
-  - قبول: تتحدث البيانات ويصل العميل تنبيه «تمت الموافقة على تعديل بياناتك».
-  - رفض: تبقى البيانات القديمة ويصله «تم رفض طلب التعديل».
-- لا يستطيع العميل إرسال طلب جديد وهناك طلب معلّق.
+- أول مرة يفتح العميل الدعم الفني من هاتفه: يكتب **الاسم** و**رقم الجوال** (الاثنان إلزاميان).
+- الرقم: **9 أرقام بالضبط**، ويبدأ بـ 77 أو 78 أو 71 أو 70 أو 73، وإلا تظهر رسالة: «رقم غير صحيح: 9 أرقام تبدأ بـ 77 أو 78 أو 71 أو 70 أو 73».
+- بعد التسجيل يُقفل الاسم والرقم على هذا الهاتف: لا تظهر خانات التعديل، ويظهر فقط اسمه ورقمه أعلى المحادثة. لا يوجد زر تعديل ولا طلب تعديل.
+- حتى لو حاول إرسال اسم أو رقم آخر من نفس الهاتف، يرفضه النظام ويبقي البيانات المسجلة.
+- فريق الدعم في CRM يبقى قادراً على تعديل اسم العميل كالمعتاد.
 
 ## Technical details
-- Validation rule `isValidSupportPhone(d) = /^(77|78|71|70|73)\d{7}$/` in `src/lib/support-phone.ts` (accept optional 967/00967 prefix stripped before check); used client + server in `supportStart`. Unit tests per prefix, wrong length, wrong prefix.
-- `supportStart` requires `name` (1–120); stores `customers.name` once; the session is bound to that phone (existing `supportSince` kept). Once registered, `supportSend` ignores any `name` input.
-- New table `support_profile_requests (id, customer_id, new_name, new_phone, status pending|approved|rejected, created_at, decided_at)`, grants to service_role only, RLS on, no client policies; partial unique index on (customer_id) where status='pending'.
-- Server fns: `supportRequestEdit` (customer session), `listProfileRequests` / `decideProfileRequest` (dashboard password, CRM). Approval updates `customers.name/phone` (phone change rebinds the session on next `supportState`) and inserts a system agent message, which also triggers the push/in-app notification from part one.
-- CRM chat header shows a pending-request card with accept/reject.
+- Rule `isValidSupportPhone`: `/^(77|78|71|70|73)\d{7}$/` after stripping an optional 967/00967 prefix, in `src/lib/support-phone.ts`; used client-side and in `supportStart`. Unit tests: each prefix accepted, 8/10 digits rejected, other prefixes rejected.
+- Device lock: on first open the app creates a random device id kept in localStorage and IndexedDB; server table `support_devices (device_id text pk, phone, name, created_at)` with grants to service_role only, RLS on, no client policies.
+- `supportStart({deviceId, name, phone})`: if the device id is registered, ignore the input and restore the stored phone/name into the session; otherwise validate and insert. `supportSend` ignores any `name` input once registered.
+- Limitation to state to the owner: clearing the browser data or reinstalling the app gives a new device id, since a web app cannot read a true hardware id.
