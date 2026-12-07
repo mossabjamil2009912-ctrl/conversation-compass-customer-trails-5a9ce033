@@ -606,6 +606,28 @@ export type Database = {
           },
         ]
       }
+      customer_push_tokens: {
+        Row: {
+          created_at: string
+          id: string
+          phone: string
+          token: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          phone: string
+          token: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          phone?: string
+          token?: string
+        }
+        Relationships: []
+      }
       customers: {
         Row: {
           app_chat: boolean
@@ -1002,6 +1024,28 @@ export type Database = {
           phone?: string
           send_after?: string | null
           status?: string
+        }
+        Relationships: []
+      }
+      support_devices: {
+        Row: {
+          created_at: string
+          device_id: string
+          name: string
+          phone: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          device_id: string
+          name: string
+          phone: string
+        }
+        Update: {
+          created_at?: string
+          device_id?: string
+          name?: string
+          phone?: string
         }
         Relationships: []
       }

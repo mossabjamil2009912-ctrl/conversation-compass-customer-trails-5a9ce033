@@ -6,6 +6,7 @@ import { clampBox, loadBox, saveBox, type ChatBox } from "@/lib/support-window";
 import { Button } from "@/components/ui/button";
 import { useBackLayer } from "@/lib/use-back-layer";
 import { OPEN_ASSISTANT_EVENT } from "@/components/catalogs/CatalogAssistant";
+import { isValidSupportPhone, SUPPORT_PHONE_ERROR, supportDeviceId } from "@/lib/support-phone";
 import { supportList, supportSend, supportStart, supportState } from "@/lib/customer-support.functions";
 import logo from "@/assets/actes-logo.png";
 
@@ -46,18 +47,19 @@ function SupportChat({ onClose, canChat, previewPw }: { onClose: () => void; can
   // CRM preview: staff type a phone; the dashboard password authorizes it and only messages from now on show.
   const [pv, setPv] = useState<{ phone: string; since: string } | null>(null);
   const preview = previewPw && pv ? { pw: previewPw, ...pv } : undefined;
-  const who = useQuery({ queryKey: ["support-who"], queryFn: () => state(), enabled: canChat && !previewPw });
+  const [deviceId] = useState(() => (typeof window === "undefined" ? "" : supportDeviceId()));
+  const who = useQuery({ queryKey: ["support-who", deviceId], queryFn: () => state({ data: { deviceId } }), enabled: canChat && !previewPw });
   const phone = previewPw ? pv?.phone ?? null : who.data?.phone ?? null;
   const msgs = useQuery({ queryKey: ["support-msgs", phone, Boolean(previewPw)], queryFn: () => list({ data: preview ? { preview } : {} }), enabled: Boolean(phone), refetchInterval: 4000 });
   const [text, setText] = useState(""), [name, setName] = useState(""), [ph, setPh] = useState(""), [err, setErr] = useState("");
   const endRef = useRef<HTMLDivElement>(null);
   useEffect(() => { endRef.current?.scrollIntoView({ behavior: "smooth" }); }, [msgs.data]);
   const startM = useMutation({
-    mutationFn: async () => { if (previewPw) { const d = ph.replace(/\D/g, ""); if (d.length < 9) throw new Error("رقم الجوال اليمني غير صحيح"); setPv({ phone: ph, since: new Date().toISOString() }); return; } await start({ data: { phone: ph } }); },
+    mutationFn: async () => { if (!isValidSupportPhone(ph)) throw new Error(SUPPORT_PHONE_ERROR); if (previewPw) { setPv({ phone: ph, since: new Date().toISOString() }); return; } if (!name.trim()) throw new Error("اكتب اسمك"); await start({ data: { deviceId, name: name.trim(), phone: ph } }); },
     onSuccess: () => { setErr(""); void qc.invalidateQueries({ queryKey: ["support-who"] }); }, onError: (e) => setErr(e instanceof Error ? e.message : "تعذر"),
   });
   const sendM = useMutation({
-    mutationFn: (t: string) => send({ data: { text: t, ...(name.trim() ? { name: name.trim() } : {}), ...(preview ? { preview } : {}) } }),
+    mutationFn: (t: string) => send({ data: { text: t, ...(previewPw && name.trim() ? { name: name.trim() } : {}), ...(preview ? { preview } : {}) } }),
     onSuccess: () => { setText(""); setErr(""); void qc.invalidateQueries({ queryKey: ["support-msgs"] }); },
     onError: (e) => setErr(e instanceof Error && e.message ? e.message : "تعذر الإرسال، تحقق من الاتصال"),
   });
@@ -81,7 +83,7 @@ function SupportChat({ onClose, canChat, previewPw }: { onClose: () => void; can
     className="fixed z-50 flex flex-col overflow-hidden rounded-[1.5rem] border-[6px] border-foreground bg-background shadow-2xl">
       <div onPointerDown={(e) => drag(e, "move")} className="flex cursor-move touch-none select-none items-center gap-2 border-b bg-card px-2 py-2">
         <img src={logo} alt="ACTES" className="h-7 w-auto" draggable={false} />
-        <div className="min-w-0 flex-1"><div className="truncate text-sm font-bold">الدعم الفني — أكتس</div><div className="text-[11px] text-muted-foreground">نرد عليك هنا</div></div>
+        <div className="min-w-0 flex-1"><div className="truncate text-sm font-bold">الدعم الفني — أكتس</div><div className="truncate text-[11px] text-muted-foreground">{!previewPw && who.data?.phone ? `${who.data.name ?? ""} · ${who.data.phone.replace(/^\+967/, "")}` : "نرد عليك هنا"}</div></div>
         <button type="button" aria-label={mini ? "إظهار النافذة" : "تصغير النافذة"} onClick={() => setMini((m) => !m)} className="rounded-full p-1 hover:bg-muted"><Minus className="h-4 w-4" /></button>
         <button type="button" aria-label="تكبير النافذة" onClick={big} className="rounded-full p-1 hover:bg-muted"><Maximize2 className="h-4 w-4" /></button>
         <button type="button" aria-label="إغلاق الدعم الفني" onClick={onClose} className="rounded-full p-1 hover:bg-muted"><X className="h-4 w-4" /></button>
@@ -94,7 +96,7 @@ function SupportChat({ onClose, canChat, previewPw }: { onClose: () => void; can
           <input value={name} onChange={(e) => setName(e.target.value)} placeholder="الاسم" className="h-11 rounded-lg border bg-background px-3 text-sm" />
           <input value={ph} onChange={(e) => setPh(e.target.value)} inputMode="tel" placeholder="رقم الجوال 77xxxxxxx" className="h-11 rounded-lg border bg-background px-3 text-sm" />
           {err && <p role="alert" className="text-xs text-destructive">{err}</p>}
-          <Button type="submit" disabled={startM.isPending || ph.trim().length < 9}>بدء المحادثة</Button>
+          <Button type="submit" disabled={startM.isPending || !ph.trim() || (!previewPw && !name.trim())}>بدء المحادثة</Button>
         </form>
         : <>
           <div className="min-h-0 flex-1 space-y-2 overflow-y-auto bg-muted/40 p-3">
