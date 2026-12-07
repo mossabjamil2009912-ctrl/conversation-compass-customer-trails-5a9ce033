@@ -164,6 +164,7 @@ export const sendMessage = createServerFn({ method: "POST" })
     const now = new Date().toISOString();
     await supabaseAdmin.from("messages").insert({ customer_id: data.id, direction: "agent", kind: "text", text: data.text });
     await supabaseAdmin.from("customers").update({ last_message: data.text, last_at: now }).eq("id", data.id);
+    if (replyChannel(c) === "app") { const { pushSupportReply } = await import("./customer-push.server"); await pushSupportReply(c.phone, data.text); }
     return { ok: true };
   });
 
