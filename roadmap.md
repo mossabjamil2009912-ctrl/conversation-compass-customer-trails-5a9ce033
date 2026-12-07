@@ -1,4 +1,5 @@
 # Roadmap
+- [x] Automatically save team-generated quotes and verify creator attribution
 - [x] Support reply notifications (in-app alert + phone push)
 - [x] Support name + phone registered once, locked per device
 - [x] Reconnect Firebase Cloud Messaging, GitHub API and n8n in the new workspace

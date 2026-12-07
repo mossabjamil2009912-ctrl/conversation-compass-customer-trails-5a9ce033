@@ -23,6 +23,7 @@ import { MedicalFlow } from "@/components/MedicalFlow";
 import logoClean from "@/assets/actes-logo-clean.png";
 import { Button } from "@/components/ui/button";
 import { normalizeYemeniPhone } from "@/lib/study-sms";
+import { createQuoteAutosaver } from "@/lib/quote-autosave";
 
 type Row = Awaited<ReturnType<typeof listCatalog>>[number];
 type Line = { key: string; name: string; unit: string | null; price: number; qty: number; specs: string[]; auto?: boolean };
@@ -596,6 +597,13 @@ export function QuoteBuilder({ pw, initialCustomerId, userMode = false, customer
   const [preview, setPreview] = useState<{ url: string; name: string; html: string } | null>(null);
   const [previewPdf, setPreviewPdf] = useState<Blob | null>(null);
   const [previewErr, setPreviewErr] = useState<string | null>(null);
+  const teamAutosave = useRef(createQuoteAutosaver<Awaited<ReturnType<typeof saveQuote>>>());
+  const ensureTeamQuote = async (src: Line[]) => {
+    const data = { pw, customer_id: null, customer_name: cust.name || null, phone: cust.phone || smsPhone || null, city: cust.city || null, notes: notes || null, items: src };
+    const saved = await teamAutosave.current.ensure(userMode && !customerMode, JSON.stringify(data), () => save({ data }));
+    if (saved) { setNo(saved.quote_no); void refetchQ(); }
+    return saved;
+  };
   // User mode: finishing the steps shows the buttons screen first; the quote opens only from «عرض السعر».
   const generate = async (src: Line[] = chosen, open: boolean = !userMode) => {
     if (!src.length) return setMsg("اختر صنفا واحدا على الأقل");
@@ -603,7 +611,8 @@ export function QuoteBuilder({ pw, initialCustomerId, userMode = false, customer
     src = orderLines(src, catOfLine);
     setBusy(true); setMsg("جارٍ إنشاء ملف PDF...");
     try {
-      const num = no ?? "ACTES-Q-" + Date.now().toString().slice(-6);
+      const saved = await ensureTeamQuote(src);
+      const num = saved?.quote_no ?? no ?? "ACTES-Q-" + Date.now().toString().slice(-6);
       const url = "";
       const { css, html } = await quoteDoc(num, cust, src, notes);
       const doc = `<!doctype html><html dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=760"><style>body{margin:0;background:#fff;padding:6mm 0}${css}</style></head><body>${html}<style>body{touch-action:pan-x pan-y}.zb{position:fixed;bottom:10px;left:10px;display:flex;gap:6px;z-index:9}.zb button{width:38px;height:38px;border-radius:50%;border:0;background:#1f1f21;color:#fff;font:bold 18px sans-serif;opacity:.85}@media print{.zb{display:none}}</style><div class="zb"><button data-z="in">+</button><button data-z="out">−</button><button data-z="fit">⤢</button></div><script>(function(){var q=document.querySelector(".qt"),s=1,b=1;function fit(){q.style.zoom="";var r=document.documentElement.clientWidth/q.offsetWidth;b=r<1?r:1}function ap(){s=Math.min(5,Math.max(1,s));q.style.zoom=String(b*s)}function f(){fit();ap()}f();addEventListener("resize",f);document.querySelector(".zb").addEventListener("click",function(e){var z=e.target.getAttribute("data-z");if(z==="in")s*=1.25;else if(z==="out")s/=1.25;else if(z==="fit")s=1;ap()});var d0=0,s0=1;function dist(t){return Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY)}addEventListener("touchstart",function(e){if(e.touches.length===2){d0=dist(e.touches);s0=s}},{passive:true});addEventListener("touchmove",function(e){if(e.touches.length===2&&d0){e.preventDefault();s=s0*dist(e.touches)/d0;ap()}},{passive:false});addEventListener("touchend",function(e){if(e.touches.length<2)d0=0})})()</script></body></html>`;
@@ -828,6 +837,7 @@ export function QuoteBuilder({ pw, initialCustomerId, userMode = false, customer
   useEffect(() => { if (openAfterSave && no) { setOpenAfterSave(false); void generate(chosen, true); } }, [openAfterSave, no]); // eslint-disable-line react-hooks/exhaustive-deps
   useBackLayer(askName, () => setAskName(false));
   const startOver = () => {
+    teamAutosave.current.reset(); setNo(null);
     setCQuote(null);
     setShownOnce(false); setMsg(null); clearResult(); setBatDone(false); setPendPick(null); setExtrasDone(false); setExtraSel({ gnd: false, lp: false, mount: null, grid: false });
     setEq(null); setBrandPick(null); setBrandSel(null); setLoadOpts(null); setInvMode(null); setVolt(null);
@@ -1186,7 +1196,8 @@ export function QuoteBuilder({ pw, initialCustomerId, userMode = false, customer
         {userMode && shownOnce && !preview ? <div className="flex flex-col gap-3 py-8">
           {askName && <CustomerNameGate initial={cust.name} onCancel={() => setAskName(false)} onDone={async (name) => { setCust((c) => ({ ...c, name })); await ensureCustomerQuote(name); setAskName(false); setOpenAfterSave(true); }} />}
           {(customerMode || smsPhone !== null) &&           <button type="button" onClick={() => { if (customerMode && !(cQuote && cQuote.sig === chosenSig && cust.name.trim())) { setAskName(true); return; } void generate(chosen, true); }} disabled={busy} className="rounded-xl bg-primary px-3 py-3 text-sm font-bold text-primary-foreground disabled:opacity-50">{busy ? "جارٍ الإنشاء..." : "عرض السعر"}</button>}
-          <UserReports pw={pw} ensureQuote={customerMode ? ensureCustomerQuote : undefined} presetName={cust.name} gate={!customerMode && smsPhone === null ? <PhoneGate onDone={(ph) => { smsSent.phone = null; setSmsPhone(ph); }} onSkip={customerMode ? undefined : () => setSmsPhone("")} /> : undefined} customerMode={customerMode} smsPhone={smsPhone} quotePdf={async () => Uint8Array.from(atob(await quotePdfBase64(no ?? "ACTES-Q-" + Date.now().toString().slice(-6), cust, orderLines(chosen, catOfLine), notes)), (ch) => ch.charCodeAt(0))} lines={chosen.map((l) => ({ key: l.key, name: l.name, qty: l.qty, price: l.price, category: catOfKey(l.key), specs: l.specs }))} total={total} dailyKwh={reportDaily} loads={reportLoads} city={cust.city} customer={cust.name} />
+          {msg && <p role="status" className="text-center text-xs font-semibold text-primary">{msg}</p>}
+          <UserReports pw={pw} ensureQuote={customerMode ? ensureCustomerQuote : undefined} presetName={cust.name} gate={!customerMode && smsPhone === null ? <PhoneGate onDone={(ph) => { smsSent.phone = null; setSmsPhone(ph); }} onSkip={customerMode ? undefined : () => setSmsPhone("")} /> : undefined} customerMode={customerMode} smsPhone={smsPhone} quotePdf={async () => { const src = orderLines(chosen, catOfLine); const saved = await ensureTeamQuote(src); return Uint8Array.from(atob(await quotePdfBase64(saved?.quote_no ?? no ?? "ACTES-Q-" + Date.now().toString().slice(-6), cust, src, notes)), (ch) => ch.charCodeAt(0)); }} lines={chosen.map((l) => ({ key: l.key, name: l.name, qty: l.qty, price: l.price, category: catOfKey(l.key), specs: l.specs }))} total={total} dailyKwh={reportDaily} loads={reportLoads} city={cust.city} customer={cust.name} />
           {(customerMode || smsPhone !== null) && <button type="button" onClick={startOver} className="rounded-xl border px-3 py-3 text-sm font-bold">الرجوع للبداية</button>}
         </div> : <>
         {!userMode && <select value={custId ?? ""} onChange={(e) => pickCustomer(e.target.value)} className="rounded-md border bg-background px-2 py-1 text-xs">
@@ -1276,7 +1287,7 @@ export function QuoteBuilder({ pw, initialCustomerId, userMode = false, customer
             </div>
           </div>
         )}
-        {generated && (
+        {generated && !userMode && (
           <button onClick={doSave} disabled={busy} className="flex items-center justify-center gap-1 rounded-md border-2 border-primary py-1 text-xs font-bold text-primary transition hover:bg-primary/10 disabled:opacity-50 animate-in fade-in"><Save className="h-3.5 w-3.5" />{busy ? "جارٍ الحفظ..." : "حفظ عرض السعر"}</button>
         )}
         </>}

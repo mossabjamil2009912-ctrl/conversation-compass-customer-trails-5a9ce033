@@ -5908,5 +5908,59 @@
   "choice": "inbound",
   "phone": "967773590979",
   "created_at": "2026-12-07T00:10:09.006284+00:00"
+ },
+ {
+  "context_id": "msg:wamid.HBgMOTY3NzczNTkwOTc5FQIAEhggQUMyREQyM0U2NzA0OTRENDI4MkNFNDJGMUYxMDNCRDcA",
+  "choice": "inbound",
+  "phone": "967773590979",
+  "created_at": "2026-12-07T06:20:32.874657+00:00"
+ },
+ {
+  "context_id": "msg:wamid.HBgMOTY3NzczNTkwOTc5FQIAEhggQUNCRDc4M0I5Q0VBMkQ3OENBMTVFNURFNkVCQTE5QkQA",
+  "choice": "inbound",
+  "phone": "967773590979",
+  "created_at": "2026-12-07T06:20:43.772958+00:00"
+ },
+ {
+  "context_id": "wamid.HBgMOTY3NzczNTkwOTc5FQIAERgSM0UyOEY1QkZGQzU5MjFFMDM4AA==",
+  "choice": "quote_start",
+  "phone": "967773590979",
+  "created_at": "2026-12-07T06:20:43.790901+00:00"
+ },
+ {
+  "context_id": "wamid.HBgMOTY3NzczNTkwOTc5FQIAERgSN0NBQTIxN0VCOTJFOUY0MTY4AA==",
+  "choice": "1",
+  "phone": "967773590979",
+  "created_at": "2026-12-07T06:21:07.150808+00:00"
+ },
+ {
+  "context_id": "msg:wamid.HBgMOTY3NzczNTkwOTc5FQIAEhggQUMzQTMzREIzRDc4NjlERTdDODU0QzZCMDk4RTVEQzYA",
+  "choice": "inbound",
+  "phone": "967773590979",
+  "created_at": "2026-12-07T06:21:07.151761+00:00"
+ },
+ {
+  "context_id": "msg:wamid.HBgMOTY3NzgzMDU2OTAzFQIAEhggQTVDOEI0NjYzQ0U3REU4NERENTlBODNEMkM4MDVERjQA",
+  "choice": "inbound",
+  "phone": "967783056903",
+  "created_at": "2026-12-07T20:40:01.06337+00:00"
+ },
+ {
+  "context_id": "wamid.HBgMOTY3NzgzMDU2OTAzFQIAERgSNjk4NjYyOTczQjRCMjRDNUY4AA==",
+  "choice": "aftersales_support",
+  "phone": "967783056903",
+  "created_at": "2026-12-07T20:40:22.143708+00:00"
+ },
+ {
+  "context_id": "msg:wamid.HBgMOTY3NzgzMDU2OTAzFQIAEhggQTUwQTk3MTgyOEQyNDdBMzJFOTY3NzIzRkRBN0QyMkQA",
+  "choice": "inbound",
+  "phone": "967783056903",
+  "created_at": "2026-12-07T20:40:22.149346+00:00"
+ },
+ {
+  "context_id": "msg:wamid.HBgMOTY3NzgzMDU2OTAzFQIAEhggQTU0QTFCQ0I4MUYyM0IxMDVEOTFBNzFCMzcwQUY1NjgA",
+  "choice": "inbound",
+  "phone": "967783056903",
+  "created_at": "2026-12-07T20:42:04.017217+00:00"
  }
 ]

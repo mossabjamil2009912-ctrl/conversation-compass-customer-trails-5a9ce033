@@ -1,11 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const state = vi.hoisted(() => ({ mode: "user", quoteIds: [] as string[], filter: [] as string[], insertedCustomerId: "", rows: [{ id: "own-quote" }], dbCalls: 0 }));
+const state = vi.hoisted(() => ({ mode: "user", quoteIds: [] as string[], filter: [] as string[], insertedCustomerId: null as string | null, insertedTeamId: null as string | null, rows: [{ id: "own-quote" }], dbCalls: 0 }));
+vi.mock("@/lib/user-team.server", () => ({ teamMemberActive: async (id: string) => id === "verified-team-member" }));
 vi.mock("@tanstack/react-start", () => ({ createServerFn: () => ({
   inputValidator: () => ({ handler: (fn: unknown) => fn }), handler: (fn: unknown) => fn,
 }) }));
 vi.mock("@tanstack/react-start/server", () => ({ useSession: async () => ({
-  data: { mode: state.mode, quoteIds: state.quoteIds },
+  data: { mode: state.mode, quoteIds: state.quoteIds, teamId: "verified-team-member" },
   update: async (d: { quoteIds: string[] }) => { state.quoteIds = d.quoteIds; },
 }) }));
 vi.mock("@/lib/db.server", () => ({ supabaseAdmin: { from: () => {
@@ -13,7 +14,7 @@ vi.mock("@/lib/db.server", () => ({ supabaseAdmin: { from: () => {
   const query = {
     select: () => query, order: () => query, limit: () => query,
     in: (_column: string, ids: string[]) => { state.filter = ids; return query; },
-    insert: (d: { customer_id: string }) => { state.insertedCustomerId = d.customer_id; return query; },
+    insert: (d: { customer_id: string | null; created_by_team_id: string | null }) => { state.insertedCustomerId = d.customer_id; state.insertedTeamId = d.created_by_team_id; return query; },
     single: async () => ({ data: { id: "own-quote", quote_no: "Q-1" }, error: null }),
     then: (resolve: (v: unknown) => void) => resolve({ data: state.rows, error: null }),
   };
@@ -25,7 +26,7 @@ describe("Quote user server permissions", () => {
   beforeEach(() => {
     vi.stubEnv("DASHBOARD_PASSWORD", "test-admin-password");
     vi.stubEnv("QUOTE_SESSION_SECRET", "test-session-encryption-secret-at-least-32-characters");
-    state.mode = "user"; state.quoteIds = []; state.filter = []; state.dbCalls = 0;
+    state.mode = "user"; state.quoteIds = []; state.filter = []; state.dbCalls = 0; state.insertedCustomerId = null; state.insertedTeamId = null;
   });
   it("denies customer conversations to a quote user before reading the database", async () => {
     await expect(listCustomers({ data: { pw: "" } })).rejects.toThrow();
@@ -55,6 +56,7 @@ describe("Quote user server permissions", () => {
     await saveQuote({ data: { pw: "", customer_id: "private-customer", customer_name: "Quote customer", phone: null, city: null, notes: null,
       items: [{ key: "panel", name: "Panel", unit: null, price: 100, qty: 1, specs: [] }] } });
     expect(state.insertedCustomerId).toBeNull();
+    expect(state.insertedTeamId).toBe("verified-team-member");
     expect(state.quoteIds).toEqual(["own-quote"]);
   });
 });
