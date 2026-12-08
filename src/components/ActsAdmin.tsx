@@ -21,7 +21,7 @@ export function ActsAdmin({ pw, onOpenChat }: { pw?: string; onOpenChat?: ((phon
   const load = useServerFn(actsAdminData);
   const publicLoad = useServerFn(actsListEngineers);
   const qc = useQueryClient();
-  const adminQuery = useQuery(offlineQuery({ queryKey: ["acts-admin"], enabled: !!pw, queryFn: () => { if (!pw) throw new Error("غير مصرح"); return load({ data: { pw } }); } }));
+  const adminQuery = useQuery({ ...offlineQuery({ queryKey: ["acts-admin"], queryFn: () => { if (!pw) throw new Error("غير مصرح"); return load({ data: { pw } }); } }), enabled: !!pw });
   const publicQuery = useQuery({ queryKey: ["acts-public-engineers"], enabled: !pw, queryFn: () => publicLoad() });
   const isLoading = pw ? adminQuery.isLoading : publicQuery.isLoading;
   const error = pw ? adminQuery.error : publicQuery.error;
