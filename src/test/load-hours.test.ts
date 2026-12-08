@@ -47,3 +47,14 @@ describe("commercial operating hours & consumption units", () => {
     expect(sim.loadPeak).toBe(120);
   });
 });
+describe("per-period loads", () => {
+  it("8–14 at 40 kW and 18–23 at 10 kW → 290 kWh/day", async () => {
+    const { dailyFromPeriodLoads, nightPctFromLoads } = await import("@/lib/load-hours");
+    const p = [{ from: 8, to: 14, kw: 40 }, { from: 18, to: 23, kw: 10 }];
+    expect(dailyFromPeriodLoads(p)).toBe(290);
+    expect(nightPctFromLoads(p)).toBeCloseTo((50 / 290) * 100, 4);
+    const loads = hourlyProfile(p, 290)!;
+    expect(loads[8]).toBeCloseTo(40, 6);
+    expect(loads[20]).toBeCloseTo(10, 6);
+  });
+});

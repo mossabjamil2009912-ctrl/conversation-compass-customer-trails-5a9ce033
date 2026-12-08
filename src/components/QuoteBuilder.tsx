@@ -12,7 +12,7 @@ import { BOT_PRESETS } from "@/lib/bot-presets";
 import { F, applyFormulas, comKey } from "@/lib/formulas";
 import { EquationDetails } from "@/components/EquationDetails";
 import { HoursPicker } from "@/components/HoursPicker";
-import { dailyFromInput, hourlyProfile, nightPctFromHours, operatingHoursCount, type HourPeriod, type KwhUnit } from "@/lib/load-hours";
+import { dailyFromInput, dailyFromPeriodLoads, hourlyProfile, nightPctFromHours, nightPctFromLoads, operatingHoursCount, type HourPeriod, type KwhUnit } from "@/lib/load-hours";
 import { inverterOptions, inverterOptionsForLoad, buildSystem, groupBySize, brandOf, BRAND_LABEL, type InvPick } from "@/lib/sizing";
 import { markSteppedBack, useBackLayer } from "@/lib/use-back-layer";
 import { lvChoices, lvCatalogItem, lvBatOf, lvBatSizes, lvProtectionSwap, LV_BAT_LABELS, LV_SIZE_OF, type LvBatOpt } from "@/lib/lv-battery";
@@ -514,7 +514,9 @@ export function QuoteBuilder({ pw, initialCustomerId, userMode = false, customer
   if (fData?.formulas) applyFormulas(fData.formulas);
   const kwhPrice = kwhData?.kwh_price ?? DEFAULT_KWH_PRICE;
   const opHours = operatingHoursCount(periods);
-  const hoursNightPct = nightPctFromHours(periods);
+  const periodLoads = periods.every((p) => (p.kw ?? 0) > 0);
+  const hoursNightPct = periodLoads ? nightPctFromLoads(periods) : nightPctFromHours(periods);
+  const hrLoads = userMode && path === "com" && comM === "kwh" && kwhUnit === "hour";
   const useHours = path === "com" && (dnMode === "hours" || (comM === "kwh" && kwhUnit === "hour"));
   const effectiveNightPct = useHours ? hoursNightPct : F.night[dn];
   const currentDaily = Number(daily) > 0 ? dailyNeed(path ?? "res", comM ?? "bill", Number(daily), kwhPrice, kwhUnit, opHours) : 0;
@@ -943,10 +945,10 @@ export function QuoteBuilder({ pw, initialCustomerId, userMode = false, customer
                     ))}
                   </div>
                 )}
-                {userMode && !valOk && <div className="text-sm font-bold">{path === "res" || comM === "bill" ? "كم تدفع الفاتورة الشهرية بالريال اليمني؟" : comM === "kwh" ? (kwhUnit === "month" ? "كم استهلاكك الشهري بالكيلووات؟" : kwhUnit === "day" ? "كم استهلاكك اليومي بالكيلووات؟" : "ما متوسط الحمل بالكيلووات في الساعة؟") : "كم لتر ديزل تستهلك شهرياً؟"}</div>}
-                {!(userMode && valOk) && <input autoFocus onKeyDown={(e) => { if (userMode && !valOk && e.key === "Enter") { e.preventDefault(); e.currentTarget.form?.querySelector<HTMLButtonElement>("[data-continue]")?.click(); } }} value={daily} onChange={(e) => { setDaily(e.target.value.replace(/[^\d.]/g, "")); if (userMode) { setDnPicked(false); setDnChosen(null); clearResult(); setEq(null); setInvs(null); } }} inputMode="decimal" placeholder={path === "res" || comM === "bill" ? "الفاتورة الشهرية (ريال)" : comM === "kwh" ? (kwhUnit === "month" ? "الاستهلاك الشهري (كيلووات)" : kwhUnit === "day" ? "الاستهلاك اليومي (كيلووات)" : "الحمل في الساعة (كيلووات)") : "الديزل الشهري (لتر)"} className={userMode ? "h-14 w-full rounded-lg border bg-card px-3 text-center text-base" : "w-40 rounded-lg border bg-card px-2 py-1.5 text-xs"} />}
+                {userMode && !valOk && <div className="text-sm font-bold">{path === "res" || comM === "bill" ? "كم تدفع الفاتورة الشهرية بالريال اليمني؟" : comM === "kwh" ? (kwhUnit === "month" ? "كم استهلاكك الشهري بالكيلووات؟" : kwhUnit === "day" ? "كم استهلاكك اليومي بالكيلووات؟" : "حدد فترات التشغيل وحمل كل فترة بالكيلووات") : "كم لتر ديزل تستهلك شهرياً؟"}</div>}
+                {!(userMode && valOk) && !hrLoads && <input autoFocus onKeyDown={(e) => { if (userMode && !valOk && e.key === "Enter") { e.preventDefault(); e.currentTarget.form?.querySelector<HTMLButtonElement>("[data-continue]")?.click(); } }} value={daily} onChange={(e) => { setDaily(e.target.value.replace(/[^\d.]/g, "")); if (userMode) { setDnPicked(false); setDnChosen(null); clearResult(); setEq(null); setInvs(null); } }} inputMode="decimal" placeholder={path === "res" || comM === "bill" ? "الفاتورة الشهرية (ريال)" : comM === "kwh" ? (kwhUnit === "month" ? "الاستهلاك الشهري (كيلووات)" : kwhUnit === "day" ? "الاستهلاك اليومي (كيلووات)" : "الحمل في الساعة (كيلووات)") : "الديزل الشهري (لتر)"} className={userMode ? "h-14 w-full rounded-lg border bg-card px-3 text-center text-base" : "w-40 rounded-lg border bg-card px-2 py-1.5 text-xs"} />}
                 {userMode && !valOk && path === "com" && comM === "kwh" && kwhUnit === "hour" && (
-                  <HoursPicker periods={periods} onChange={setPeriods} dailyPreview={Number(daily) > 0 ? Number(daily) * opHours : null} />
+                  <HoursPicker withLoads periods={periods} onChange={(n) => { setPeriods(n); const h = operatingHoursCount(n); const d = dailyFromPeriodLoads(n); setDaily(h > 0 && d > 0 && n.every((q) => (q.kw ?? 0) > 0) ? String(d / h) : ""); setDnPicked(false); setDnChosen(null); clearResult(); setEq(null); setInvs(null); }} />
                 )}
                 {userMode && !valOk && <Button data-continue type="button" disabled={!(Number(daily) > 0) || (path === "com" && comM === "kwh" && kwhUnit === "hour" && opHours === 0)} onClick={() => { setValOk(true); const n = Number(daily); const isHr = path === "com" && comM === "kwh" && kwhUnit === "hour"; const o = path === "res" ? optionsForResBill(n, kwhPrice) : optionsForCom(comM ?? "bill", n, kwhPrice, kwhUnit, opHours); const late = !!o[0] && F.mode === "eq" && eqEligible(o[0]); setDnLate(late); setPendPick(null); if (isHr) { setDnMode("hours"); setDnPicked(true); setGo((g) => g + 1); } else if (late) setGo((g) => g + 1); }} className="h-12 text-base font-bold">متابعة</Button>}
                 {userMode ? valOk && <>
