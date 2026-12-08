@@ -1,0 +1,1 @@
+- Hidden customer-path pages auto-advance forward but step back past themselves after Back (`steppedBackRecently`). Why: Back moves one visible step.
