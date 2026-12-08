@@ -10,3 +10,4 @@
 - [x] Remove the duplicate «خدمة العملاء» button from «الخدمات والدعم الفني»; customer path lives in «إدارة المسارات»
 
 - [x] Refine internal engineers portal with compact cards and formal styling; verified live profiles, registration tab and add screen on mobile and desktop
+- [x] Add a Back button to «مسار العملاء» that closes one layer per tap and returns to «إدارة المسارات»

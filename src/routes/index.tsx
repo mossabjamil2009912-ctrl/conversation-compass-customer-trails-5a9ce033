@@ -55,6 +55,7 @@ import { getAccess, logoutAccess } from "@/lib/quote-access.functions";
 import { Button } from "@/components/ui/button";
 import { LogOut } from "lucide-react";
 import { rememberedAdmin, rememberAccess } from "@/lib/remembered-admin";
+import { takePathsHubRequest } from "@/lib/customer-path";
 import { forgetUser } from "@/lib/remembered-user";
 
 export const Route = createFileRoute("/")({
@@ -135,8 +136,9 @@ function Index() {
   const qc = useQueryClient();
   useEffect(() => { let active = true; void get().then((r) => {
     if (!active) return;
+    const openHub = takePathsHubRequest();
     if (r.mode === "user") { setMode("user"); setPw(""); }
-    else if (r.mode === "admin") { const saved = rememberedAdmin(); if (saved) { setPw(saved); setMode("admin"); setSection(null); } }
+    else if (r.mode === "admin") { const saved = rememberedAdmin(); if (saved) { setPw(saved); setMode("admin"); setSection(openHub ? "user" : null); } }
   }).catch(() => {}); return () => { active = false; }; }, [get]);
   const onLogout = () => { void logout().then(() => { if (mode === "user") forgetUser(); qc.clear(); setPw(null); setMode(null); }); };
   // User-path back arrow: return to the section-choice screen without logging out.

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { createBackStack, type BackWindowLike } from "@/lib/use-back-layer";
+import { createBackStack, subscribeToBackLayers, type BackWindowLike } from "@/lib/use-back-layer";
 
 function makeMockWindow(initialHref = "https://app.example/acts") {
   const entries: unknown[] = [{ initial: true }];
@@ -120,5 +120,28 @@ describe("createBackStack", () => {
     await Promise.resolve();
 
     expect(mock.historyIndex()).toBe(1);
+  });
+
+  it("tells subscribers the live layer count so a screen can show its own Back button", () => {
+    const mock = makeMockWindow("https://app.example/customer");
+    const stack = createBackStack(mock.win);
+    const seen: number[] = [];
+    const unsubscribe = subscribeToBackLayers(() => seen.push(stack.size()));
+
+    const first = stack.push(vi.fn());
+    const second = stack.push(vi.fn());
+    expect(seen).toEqual([1, 2]);
+
+    mock.pressBack();
+    expect(seen).toEqual([1, 2, 1]);
+
+    stack.remove(first);
+    expect(seen).toEqual([1, 2, 1, 0]);
+
+    unsubscribe();
+    stack.push(vi.fn());
+    expect(seen).toEqual([1, 2, 1, 0]);
+    expect(stack.size()).toBe(1);
+    void second;
   });
 });

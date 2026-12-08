@@ -9,6 +9,7 @@ import { loginAccess } from "@/lib/quote-access.functions";
 import { UserLoginForm } from "@/components/UserLoginForm";
 import logo from "@/assets/actes-logo.png";
 import { enterRememberedAdmin, rememberedAdmin } from "@/lib/remembered-admin";
+import { markCustomerPathFromApp } from "@/lib/customer-path";
 import { useBackLayer } from "@/lib/use-back-layer";
 
 const HUB_ITEMS: [string, string][] = [["adminQuotes", "إرشيف عروض الإدارة"], ["customerQuotes", "إرشيف عروض العملاء"], ["team", "فريق الإدارة"], ["customerSettings", "إعدادات مسار العملاء"]];
@@ -86,7 +87,7 @@ export function AccessLogin({ onOk, directTitle }: { onOk: (mode: "user" | "admi
         <span className="px-3 pb-1 text-xs font-semibold text-muted-foreground">الإدارة</span>
         <span className="px-3 pb-1 text-xs font-semibold text-muted-foreground">العملاء</span>
         <Button variant="outline" className={PATH_CARD_CLASS} onClick={() => { setUserPath('admin'); setHubView(null); }}><User className="text-primary" /><span>مسار الإدارة</span></Button>
-        <Button variant="outline" className={PATH_CARD_CLASS} asChild><Link to="/customer"><Users className="text-primary" /><span>مسار العملاء</span></Link></Button>
+        <Button variant="outline" className={PATH_CARD_CLASS} asChild><Link to="/customer" onClick={markCustomerPathFromApp}><Users className="text-primary" /><span>مسار العملاء</span></Link></Button>
         {HUB_ITEMS.map(([k, l]) => {
           const Icon = k === 'team' ? Users : k === 'customerSettings' ? Settings : Archive;
           return <Button key={k} variant="outline" className={PATH_CARD_CLASS} onClick={() => { setHubView(k); setUserPath(null); setError(''); }}><Icon className="text-muted-foreground" /><span>{l}</span></Button>;
