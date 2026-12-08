@@ -137,8 +137,8 @@ function Index() {
   useEffect(() => { let active = true; void get().then((r) => {
     if (!active) return;
     const openHub = takePathsHubRequest();
-    if (r.mode === "user") { setMode("user"); setPw(""); }
-    else if (r.mode === "admin") { const saved = rememberedAdmin(); if (saved) { setPw(saved); setMode("admin"); setSection(openHub ? "user" : null); } }
+    // Opening the app always starts on the first screen; only a return from the customer path reopens the hub.
+    if (r.mode === "admin" && openHub) { const saved = rememberedAdmin(); if (saved) { setPw(saved); setMode("admin"); setSection(openHub ? "user" : null); } }
   }).catch(() => {}); return () => { active = false; }; }, [get]);
   const onLogout = () => { void logout().then(() => { if (mode === "user") forgetUser(); qc.clear(); setPw(null); setMode(null); }); };
   // User-path back arrow: return to the section-choice screen without logging out.
