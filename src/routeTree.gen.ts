@@ -13,7 +13,9 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as ActsRouteImport } from './routes/acts'
 import { Route as CatalogsRouteImport } from './routes/catalogs'
 import { Route as CustomerRouteImport } from './routes/customer'
+import { Route as EngineersRouteImport } from './routes/engineers'
 import { Route as UserRouteImport } from './routes/user'
+import { Route as ActsIndexRouteImport } from './routes/acts.index'
 import { Route as ActsAddRouteImport } from './routes/acts_.add'
 import { Route as ActsJoinRouteImport } from './routes/acts_.join'
 import { Route as SCodeRouteImport } from './routes/s/$code'
@@ -60,10 +62,20 @@ const CustomerRoute = CustomerRouteImport.update({
   path: '/customer',
   getParentRoute: () => rootRouteImport,
 } as any)
+const EngineersRoute = EngineersRouteImport.update({
+  id: '/engineers',
+  path: '/engineers',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const UserRoute = UserRouteImport.update({
   id: '/user',
   path: '/user',
   getParentRoute: () => rootRouteImport,
+} as any)
+const ActsIndexRoute = ActsIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => ActsRoute,
 } as any)
 const ActsAddRoute = ActsAddRouteImport.update({
   id: '/acts_/add',
@@ -200,10 +212,12 @@ export interface FileRoutesByFullPath {
   '/acts': typeof ActsRouteWithChildren
   '/catalogs': typeof CatalogsRoute
   '/customer': typeof CustomerRoute
+  '/engineers': typeof EngineersRoute
   '/user': typeof UserRoute
   '/acts/add': typeof ActsAddRoute
   '/acts/join': typeof ActsJoinRoute
   '/s/$code': typeof SCodeRoute
+  '/acts/': typeof ActsIndexRoute
   '/acts/rate/$token': typeof ActsRateTokenRoute
   '/api/public/acts-bridge': typeof ApiPublicActsBridgeRoute
   '/api/public/app-version': typeof ApiPublicAppVersionRoute
@@ -229,13 +243,14 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/acts': typeof ActsRouteWithChildren
   '/catalogs': typeof CatalogsRoute
   '/customer': typeof CustomerRoute
+  '/engineers': typeof EngineersRoute
   '/user': typeof UserRoute
   '/acts/add': typeof ActsAddRoute
   '/acts/join': typeof ActsJoinRoute
   '/s/$code': typeof SCodeRoute
+  '/acts': typeof ActsIndexRoute
   '/acts/rate/$token': typeof ActsRateTokenRoute
   '/api/public/acts-bridge': typeof ApiPublicActsBridgeRoute
   '/api/public/app-version': typeof ApiPublicAppVersionRoute
@@ -265,10 +280,12 @@ export interface FileRoutesById {
   '/acts': typeof ActsRouteWithChildren
   '/catalogs': typeof CatalogsRoute
   '/customer': typeof CustomerRoute
+  '/engineers': typeof EngineersRoute
   '/user': typeof UserRoute
   '/acts_/add': typeof ActsAddRoute
   '/acts_/join': typeof ActsJoinRoute
   '/s/$code': typeof SCodeRoute
+  '/acts/': typeof ActsIndexRoute
   '/acts/rate/$token': typeof ActsRateTokenRoute
   '/api/public/acts-bridge': typeof ApiPublicActsBridgeRoute
   '/api/public/app-version': typeof ApiPublicAppVersionRoute
@@ -299,10 +316,12 @@ export interface FileRouteTypes {
     | '/acts'
     | '/catalogs'
     | '/customer'
+    | '/engineers'
     | '/user'
     | '/acts/add'
     | '/acts/join'
     | '/s/$code'
+    | '/acts/'
     | '/acts/rate/$token'
     | '/api/public/acts-bridge'
     | '/api/public/app-version'
@@ -328,13 +347,14 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
-    | '/acts'
     | '/catalogs'
     | '/customer'
+    | '/engineers'
     | '/user'
     | '/acts/add'
     | '/acts/join'
     | '/s/$code'
+    | '/acts'
     | '/acts/rate/$token'
     | '/api/public/acts-bridge'
     | '/api/public/app-version'
@@ -363,10 +383,12 @@ export interface FileRouteTypes {
     | '/acts'
     | '/catalogs'
     | '/customer'
+    | '/engineers'
     | '/user'
     | '/acts_/add'
     | '/acts_/join'
     | '/s/$code'
+    | '/acts/'
     | '/acts/rate/$token'
     | '/api/public/acts-bridge'
     | '/api/public/app-version'
@@ -396,6 +418,7 @@ export interface RootRouteChildren {
   ActsRoute: typeof ActsRouteWithChildren
   CatalogsRoute: typeof CatalogsRoute
   CustomerRoute: typeof CustomerRoute
+  EngineersRoute: typeof EngineersRoute
   UserRoute: typeof UserRoute
   ActsAddRoute: typeof ActsAddRoute
   ActsJoinRoute: typeof ActsJoinRoute
@@ -453,12 +476,26 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CustomerRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/engineers': {
+      id: '/engineers'
+      path: '/engineers'
+      fullPath: '/engineers'
+      preLoaderRoute: typeof EngineersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/user': {
       id: '/user'
       path: '/user'
       fullPath: '/user'
       preLoaderRoute: typeof UserRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/acts/': {
+      id: '/acts/'
+      path: '/'
+      fullPath: '/acts/'
+      preLoaderRoute: typeof ActsIndexRouteImport
+      parentRoute: typeof ActsRoute
     }
     '/acts_/add': {
       id: '/acts_/add'
@@ -639,10 +676,12 @@ declare module '@tanstack/react-router' {
 }
 
 interface ActsRouteChildren {
+  ActsIndexRoute: typeof ActsIndexRoute
   ActsRateTokenRoute: typeof ActsRateTokenRoute
 }
 
 const ActsRouteChildren: ActsRouteChildren = {
+  ActsIndexRoute: ActsIndexRoute,
   ActsRateTokenRoute: ActsRateTokenRoute,
 }
 
@@ -653,6 +692,7 @@ const rootRouteChildren: RootRouteChildren = {
   ActsRoute: ActsRouteWithChildren,
   CatalogsRoute: CatalogsRoute,
   CustomerRoute: CustomerRoute,
+  EngineersRoute: EngineersRoute,
   UserRoute: UserRoute,
   ActsAddRoute: ActsAddRoute,
   ActsJoinRoute: ActsJoinRoute,

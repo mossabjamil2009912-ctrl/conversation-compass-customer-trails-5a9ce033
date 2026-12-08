@@ -13,9 +13,9 @@ import { useBackLayer } from "@/lib/use-back-layer";
 
 const HUB_ITEMS: [string, string][] = [["adminQuotes", "إرشيف عروض الإدارة"], ["customerQuotes", "إرشيف عروض العملاء"], ["customerSettings", "إعدادات مسار العملاء"], ["team", "فريق الإدارة"]];
 
-export function AccessLogin({ onOk }: { onOk: (mode: "user" | "admin", password: string, section: CrmSection) => void }) {
+export function AccessLogin({ onOk, directTitle }: { onOk: (mode: "user" | "admin", password: string, section: CrmSection) => void; directTitle?: string }) {
   const login = useServerFn(loginAccess);
-  const [section, setSection] = useState<CrmSection | null>(null);
+  const [section, setSection] = useState<CrmSection | null>(directTitle ? 'service' : null);
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -40,6 +40,16 @@ export function AccessLogin({ onOk }: { onOk: (mode: "user" | "admin", password:
   useBackLayer(section === 'user', backToSections);
   useBackLayer(section === 'user' && (userPath !== null || hubView !== null), backToPaths);
   useEffect(() => () => { if (holdTimer.current) clearTimeout(holdTimer.current); }, []);
+  useEffect(() => {
+    if (!directTitle) return;
+    let active = true;
+    setBusy(true);
+    void enterRememberedAdmin((p) => login({ data: { mode: 'admin', password: p } }))
+      .then((saved) => { if (active && saved) onOk('admin', saved, 'service'); })
+      .catch(() => { if (active) setError(WRONG); })
+      .finally(() => { if (active) setBusy(false); });
+    return () => { active = false; };
+  }, [directTitle, login]);
   const startHold = () => {
     if ((section !== "admin" && section !== "user") || !password || busy) return;
     cancelHold(); setHolding(true);
@@ -50,12 +60,13 @@ export function AccessLogin({ onOk }: { onOk: (mode: "user" | "admin", password:
     <div className="w-full max-w-sm space-y-6">
       <div className="flex flex-col items-center gap-3">
         <span className="logo-fx"><img src={logo} alt="ACTES أكتس" className="h-20 w-auto" /></span>
+        {directTitle && <h1 className="text-lg font-bold">{directTitle}</h1>}
       </div>
       {section === 'user' && <header className="flex items-center gap-3">
         <Button variant="ghost" size="icon" aria-label="الرجوع" disabled={busy} onClick={userPath || hubView ? backToPaths : backToSections}><ArrowRight /></Button>
         <h1 className="text-lg font-bold">إدارة المسارات</h1>
       </header>}
-      {section !== 'user' && <div className="grid gap-3">
+      {!directTitle && section !== 'user' && <div className="grid gap-3">
         {(['sales', 'service', 'user', 'admin'] as const).map((item) => {
           const Icon = item === 'sales' ? ShoppingCart : item === 'service' ? Headphones : item === 'user' ? User : ShieldCheck;
           return <Button key={item} variant={section === item ? 'default' : 'outline'} className="h-14 justify-start px-5" aria-pressed={section === item} disabled={busy} onClick={async () => {

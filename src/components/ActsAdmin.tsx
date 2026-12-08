@@ -68,7 +68,7 @@ export function ActsAdmin({ pw, onOpenChat }: { pw: string; onOpenChat?: ((phone
       </>}
       <div className="flex flex-wrap items-center gap-1.5 border-t border-border pt-2">
         <span className="text-[11px] text-muted-foreground">روابط بوابة المهندسين:</span>
-        <Button variant="ghost" type="button" onClick={() => copy("/acts/join")} className={linkBtn}><Copy className="h-3 w-3" />{copied === "/acts/join" ? "تم النسخ" : "نسخ رابط تسجيل المهندسين"}</Button>
+        <Button variant="ghost" type="button" onClick={() => copy("/engineers")} className={linkBtn}><Copy className="h-3 w-3" />{copied === "/engineers" ? "تم النسخ" : "نسخ رابط بوابة المهندسين"}</Button>
         <Button variant="ghost" type="button" onClick={() => copy("/acts/add")} className={linkBtn}><Copy className="h-3 w-3" />{copied === "/acts/add" ? "تم النسخ" : "نسخ رابط إضافة مهندس"}</Button>
       </div>
       {openEng && <div className="fixed inset-0 z-40 flex items-end justify-center bg-foreground/40 p-0 sm:items-center sm:p-4" onClick={() => setOpen(null)}>

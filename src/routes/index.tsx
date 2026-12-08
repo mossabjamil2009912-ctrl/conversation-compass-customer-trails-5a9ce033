@@ -190,7 +190,7 @@ function Index() {
   return <Dashboard key={`${section}-${area}-${salesArea}`} pw={pw} section={section} area={area ?? undefined} salesArea={salesArea ?? undefined} onBack={section === 'service' ? () => setArea(null) : section === 'sales' ? () => setSalesArea(null) : chooseSection} onLogout={onLogout} />;
 }
 
-function Dashboard({ pw, onLogout, section, area, salesArea, onBack }: { pw: string; onLogout: () => void; section: CrmSection; area?: ServiceArea | undefined; salesArea?: SalesArea | undefined; onBack: () => void }) {
+export function Dashboard({ pw, onLogout, section, area, salesArea, onBack }: { pw: string; onLogout: () => void; section: CrmSection; area?: ServiceArea | undefined; salesArea?: SalesArea | undefined; onBack: () => void }) {
   const list = useServerFn(listCustomers);
   const { data: allCustomers = [], isLoading } = useQuery(offlineQuery({
     queryKey: ["customers"],
