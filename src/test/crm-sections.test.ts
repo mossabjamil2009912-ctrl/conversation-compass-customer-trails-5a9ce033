@@ -2,11 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { sectionViews, sectionLabels, validSection, isSupportCustomer } from '@/lib/crm-sections';
 describe('CRM section navigation', () => {
   it('sales has conversations, orders, catalog, quote creation and customer service quotes', () => {
-    expect(sectionViews('sales')).toEqual(['chats', 'orders', 'catalog', 'quote', 'customers']);
+    expect(sectionViews('sales')).toEqual(['chats', 'orders', 'catalog', 'quote']);
   });
   it('user path is a first-screen entry above system administrator', () => {
     expect(validSection('user')).toBe('user');
-    expect(sectionLabels.user).toBe('مسار المستخدم');
+    expect(sectionLabels.user).toBe('إدارة المسارات');
     expect(sectionViews('user')).toEqual([]);
   });
   it('support has only support conversations and tickets', () => {
@@ -19,7 +19,7 @@ describe('CRM section navigation', () => {
     expect(sectionViews('service', 'maintenance')).toEqual([]);
   });
   it('administrator has flow and customer settings', () => {
-    expect(sectionViews('admin')).toEqual(['flow', 'customerSettings']);
+    expect(sectionViews('admin')).toEqual(['flow']);
   });
   it('matches support customer numbers across local and international formats', () => {
     expect(isSupportCustomer('+967773903901', [{ phone: '0773903901' }])).toBe(true);

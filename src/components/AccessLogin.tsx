@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
+import { Link } from "@tanstack/react-router";
 import { Lock, Headphones, ShieldCheck, ShoppingCart, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { sectionLabels, type CrmSection } from "@/lib/crm-sections";
@@ -15,6 +16,7 @@ export function AccessLogin({ onOk }: { onOk: (mode: "user" | "admin", password:
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [userPath, setUserPath] = useState<"admin" | "customer" | null>(null);
   const [holding, setHolding] = useState(false);
   const holdTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const WRONG = "تعذر الدخول؛ تحقق من كلمة المرور والاتصال";
@@ -26,9 +28,9 @@ export function AccessLogin({ onOk }: { onOk: (mode: "user" | "admin", password:
   };
   const cancelHold = () => { if (holdTimer.current) clearTimeout(holdTimer.current); holdTimer.current = null; setHolding(false); };
   const startHold = () => {
-    if (section !== "admin" || !password || busy) return;
+    if ((section !== "admin" && section !== "user") || !password || busy) return;
     cancelHold(); setHolding(true);
-    holdTimer.current = setTimeout(() => { holdTimer.current = null; setHolding(false); void submit("admin"); }, 3000);
+    holdTimer.current = setTimeout(() => { holdTimer.current = null; setHolding(false); void submit(section); }, 3000);
   };
   return <main dir="rtl" className="flex min-h-screen items-center justify-center bg-background p-6">
     <FrontendRedirect />
@@ -40,7 +42,7 @@ export function AccessLogin({ onOk }: { onOk: (mode: "user" | "admin", password:
         {(['sales', 'service', 'user', 'admin'] as const).map((item) => {
           const Icon = item === 'sales' ? ShoppingCart : item === 'service' ? Headphones : item === 'user' ? User : ShieldCheck;
           return <Button key={item} variant={section === item ? 'default' : 'outline'} className="h-14 justify-start px-5" aria-pressed={section === item} disabled={busy} onClick={async () => {
-            setSection(item); setPassword(item === 'admin' ? (rememberedAdmin() ?? '') : ''); setError('');
+            setSection(item); setPassword(item === 'admin' || item === 'user' ? (rememberedAdmin() ?? '') : ''); setUserPath(null); setError('');
             if (item === 'admin' || item === 'user') return;
             setBusy(true);
             try {
@@ -51,14 +53,18 @@ export function AccessLogin({ onOk }: { onOk: (mode: "user" | "admin", password:
           }}><Icon />{sectionLabels[item]}</Button>;
         })}
       </div>
-      {section === 'user' && !busy && <UserLoginForm onOk={() => onOk('user', '', 'user')} />}
-      {section && section !== 'user' && !busy && <form className="space-y-3" onSubmit={async (e) => {
+      {section === 'user' && !busy && <div className="grid grid-cols-2 gap-2">
+        <Button variant={userPath === 'admin' ? 'default' : 'outline'} onClick={() => setUserPath('admin')}>مسار الإدارة</Button>
+        <Button variant="outline" asChild><Link to="/customer">مسار العملاء</Link></Button>
+      </div>}
+      {section === 'user' && userPath === 'admin' && !busy && <UserLoginForm onOk={() => onOk('user', '', 'user')} />}
+      {section && !(section === 'user' && userPath === 'admin') && !busy && <form className="space-y-3" onSubmit={async (e) => {
         e.preventDefault();
         // Administrator entry opens only with a 3-second press on the button.
-        if (section === "admin") { setError(WRONG); return; }
+        if (section === "admin" || section === "user") { setError(WRONG); return; }
         await submit(section);
       }}>
-        <label htmlFor="access-password" className="block text-sm font-semibold">كلمة مرور المسؤول</label>
+        <label htmlFor="access-password" className="block text-sm font-semibold">{section === "user" ? "الأرشيفات والإعدادات والفريق — كلمة مرور المسؤول" : "كلمة مرور المسؤول"}</label>
         <div className="relative"><Lock className="absolute right-3 top-3 h-4 w-4 text-muted-foreground" /><input id="access-password" type="password" autoComplete="current-password" autoFocus value={password} onChange={(e) => setPassword(e.target.value)} className="h-10 w-full rounded-md border border-input bg-background pr-9 pl-3 outline-none focus:ring-2 focus:ring-ring" /></div>
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
         <Button type="submit" className="relative w-full overflow-hidden select-none" disabled={busy || !password}

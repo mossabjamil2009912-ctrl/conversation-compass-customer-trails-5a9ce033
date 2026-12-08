@@ -40,7 +40,7 @@ import { Orders, useOrders } from "@/components/Orders";
 import { Tickets, useTickets } from "@/components/Tickets";
 import { Catalog } from "@/components/Catalog";
 import { QuoteBuilder } from "@/components/QuoteBuilder";
-import { CustomerQuotes } from "@/components/CustomerQuotes";
+import { PathsHub } from "@/components/PathsHub";
 import { FilePlus2, Route as RouteIcon } from "lucide-react";
 import { BotFlow } from "@/components/BotFlow";
 import { CustomerExperience } from "@/components/CustomerExperience";
@@ -158,6 +158,7 @@ function Index() {
   </div>;
   const chooseSection = () => { setSection(null); setArea(null); localStorage.removeItem('actes_section'); };
   if (!section) return null;
+  if (section === 'user') return <PathsHub pw={pw} onBack={chooseSection} />;
   const services: { key: ServiceArea; label: string }[] = [
     { key: 'support', label: 'الدعم الفني' }, { key: 'engineers', label: 'بوابة المهندسين' },
     { key: 'customer', label: 'خدمة العملاء' }, { key: 'maintenance', label: 'الصيانة' },
@@ -321,8 +322,6 @@ function Dashboard({ pw, onLogout, section, area, onBack }: { pw: string; onLogo
     { k: "quote" as const, l: "إنشاء عرض سعر", i: FilePlus2, n: 0 },
     { k: "flow" as const, l: "المسار", i: RouteIcon, n: 0 },
     { k: "acts" as const, l: "بوابة المهندسين", i: UsersIcon, n: 0 },
-    { k: "customerSettings" as const, l: "إعدادات خدمة العملاء", i: UsersIcon, n: 0 },
-    { k: "customers" as const, l: "خدمة العملاء", i: UsersIcon, n: 0 },
   ].filter(t => allowedViews.includes(t.k));
   // ضغط مطوّل على محادثة: حذف / حذف نهائياً — وضغط 5 ثوانٍ على «المحادثات»: المحذوفات
   const [actFor, setActFor] = useState<Cust | null>(null);
@@ -381,7 +380,7 @@ function Dashboard({ pw, onLogout, section, area, onBack }: { pw: string; onLogo
 
       <div className="mx-auto w-full max-w-7xl flex-1 space-y-3 p-3 md:p-4 lg:flex lg:min-h-0 lg:flex-col lg:space-y-2 lg:p-2">
 
-        {area === "maintenance" ? <div className="min-h-0 flex-1" /> : view === "customerSettings" ? <CustomerSettingsView pw={pw} /> : view === "customers" ? <div className="rounded-xl border border-border bg-card lg:min-h-0 lg:flex-1 lg:overflow-y-auto"><CustomerQuotes pw={pw} /></div> : view === "user" ? <QuoteBuilder pw={pw} userMode /> : view === "orders" ? <div className="rounded-xl border border-border bg-card lg:min-h-0 lg:flex-1 lg:overflow-y-auto"><Orders pw={pw} /></div>
+        {area === "maintenance" ? <div className="min-h-0 flex-1" /> : view === "user" ? <QuoteBuilder pw={pw} userMode /> : view === "orders" ? <div className="rounded-xl border border-border bg-card lg:min-h-0 lg:flex-1 lg:overflow-y-auto"><Orders pw={pw} /></div>
         : view === "tickets" ? <div className="rounded-xl border border-border bg-card lg:min-h-0 lg:flex-1 lg:overflow-y-auto"><Tickets pw={pw} /></div>
         : view === "catalog" ? <div className="rounded-xl border border-border bg-card lg:min-h-0 lg:flex-1 lg:overflow-y-auto"><Catalog pw={pw} /></div>
         : view === "acts" ? <div className="lg:min-h-0 lg:flex-1 lg:overflow-y-auto"><ActsAdmin pw={pw} onOpenChat={async (phone, name) => { const r = await openChat({ data: { pw, phone, name } }); await qcAll.invalidateQueries({ queryKey: ["customers"] }); switchView("chats"); setOpenId(r.id); }} /></div>
@@ -753,15 +752,4 @@ function MediaBubble({ m }: { m: MediaMsg }) {
       <Download className="h-3 w-3 shrink-0 opacity-70" />
     </a>
   );
-}
-
-function CustomerSettingsView({ pw }: { pw: string }) {
-  const [edit, setEdit] = useState(false);
-  return <div className="flex min-h-0 flex-1 flex-col gap-2">
-    <div className="flex items-center justify-between rounded-xl border border-border bg-card px-3 py-2">
-      <span className="text-sm text-muted-foreground">{edit ? "وضع التحكم: أزل علامة الصح لإخفاء العنصر" : "معاينة كما يراها العميل"}</span>
-      <button type="button" aria-label="إظهار علامات التحكم" aria-pressed={edit} onClick={() => setEdit(v => !v)} className={`rounded-full p-2 ${edit ? "bg-primary text-primary-foreground" : "bg-muted text-foreground"}`}><GearIcon className="h-5 w-5" /></button>
-    </div>
-    <CustomerExperience pw={pw} editing={edit} />
-  </div>;
 }

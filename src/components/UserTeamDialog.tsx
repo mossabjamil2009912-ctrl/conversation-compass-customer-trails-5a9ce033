@@ -34,11 +34,11 @@ export function UserTeamDialog({ pw, view, onClose }: { pw: string; view: "team"
     setBusy(false);
   };
   const remove = async (m: Member) => {
-    if (!confirm(`حذف ${m.name} من فريق المستخدم؟`)) return;
+    if (!confirm(`حذف ${m.name} من فريق الإدارة؟`)) return;
     try { await del({ data: { pw, id: m.id } }); await load(); } catch (e) { setErr((e as Error).message); }
   };
 
-  const title = openQ ? openQ.quote_no : who ? `عروض ${who.name}` : view === "team" ? "فريق المستخدم" : "عروض فريق المستخدم";
+  const title = openQ ? openQ.quote_no : who ? `عروض ${who.name}` : view === "team" ? "فريق الإدارة" : "إرشيف عروض الإدارة";
   const back = openQ ? () => setOpenQ(null) : who ? () => { setWho(null); setQuotes(null); } : null;
 
   return <div dir="rtl" className="fixed inset-0 z-[60] flex items-center justify-center bg-foreground/40 p-4" onClick={onClose}>
@@ -72,7 +72,7 @@ export function UserTeamDialog({ pw, view, onClose }: { pw: string; view: "team"
               <button onClick={() => setEdit(null)} className="flex-1 rounded-lg border border-border px-3 py-2 text-sm">إلغاء</button>
             </div>
           </div> : <button onClick={() => setEdit({ name: "", phone: "", active: true })} className="flex w-full items-center justify-center gap-1 rounded-lg bg-primary px-3 py-2 text-sm font-bold text-primary-foreground"><Plus className="h-4 w-4" />إضافة شخص</button>}
-          {members.length === 0 && !edit && <p className="text-sm text-muted-foreground">لا أحد في القائمة؛ لن يستطيع أحد دخول مسار المستخدم حتى تضيف شخصاً.</p>}
+          {members.length === 0 && !edit && <p className="text-sm text-muted-foreground">لا أحد في القائمة؛ لن يستطيع أحد دخول مسار الإدارة حتى تضيف شخصاً.</p>}
           {members.map((m) => <div key={m.id} className="flex items-center justify-between gap-2 rounded-lg border border-border p-3">
             <div className={m.active ? "" : "opacity-50"}><div className="text-sm font-semibold">{m.name}{!m.active && " (موقوف)"}</div><div dir="ltr" className="text-right text-xs text-muted-foreground">{m.phone}</div></div>
             <div className="flex gap-1">

@@ -1,11 +1,11 @@
 export type CrmSection = 'sales' | 'service' | 'user' | 'admin';
 export type ServiceArea = 'support' | 'engineers' | 'customer' | 'maintenance';
 export type CrmView = 'chats' | 'orders' | 'tickets' | 'catalog' | 'quote' | 'flow' | 'acts' | 'user' | 'customerSettings' | 'customers';
-export const sectionLabels: Record<CrmSection, string> = { sales: 'المبيعات والتسويق', service: 'الخدمات والدعم الفني', user: 'مسار المستخدم', admin: 'مسؤول النظام' };
+export const sectionLabels: Record<CrmSection, string> = { sales: 'المبيعات والتسويق', service: 'الخدمات والدعم الفني', user: 'إدارة المسارات', admin: 'مسؤول النظام' };
 export function sectionViews(section: CrmSection, area?: ServiceArea): CrmView[] {
   if (section === 'user') return [];
-  if (section === 'sales') return ['chats', 'orders', 'catalog', 'quote', 'customers'];
-  if (section === 'admin') return ['flow', 'customerSettings'];
+  if (section === 'sales') return ['chats', 'orders', 'catalog', 'quote'];
+  if (section === 'admin') return ['flow'];
   if (area === 'support') return ['chats', 'tickets'];
   if (area === 'engineers') return ['acts'];
   return [];
