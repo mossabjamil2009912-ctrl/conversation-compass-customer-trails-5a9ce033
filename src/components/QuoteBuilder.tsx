@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { applyAutoRules, type CatItem } from "@/lib/auto-rules";
+import { ManualSystemForm } from "@/components/ManualSystemForm";
+import { manualDaily, manualLines, panelWatt, type ManualItem } from "@/lib/manual-system";
 import { acPanelWarning, applyEquations, pickGridPanel, type EqItem } from "@/lib/formulas";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -472,6 +474,7 @@ export function QuoteBuilder({ pw, initialCustomerId, userMode = false, customer
   const [med, setMed] = useState<"flow" | "sized" | null>(null); // medical path: own steps, then the commercial kWh/day flow
   const [medLoad, setMedLoad] = useState("");
   const [comM, setComM] = useState<ComMethod | null>(null);
+  const [manualSys, setManualSys] = useState(false);
   const [kwhUnit, setKwhUnit] = useState<KwhUnit>("month");
   const [tiers, setTiers] = useState<Tiers | null>(null);
   const [dn, setDn] = useState<DayNight>(50);
@@ -809,6 +812,7 @@ export function QuoteBuilder({ pw, initialCustomerId, userMode = false, customer
       unPick(); return;
     }
     if (pendPick) { setPendPick(null); return; }
+    if (manualSys) { setManualSys(false); setDnPicked(false); setValOk(false); return; }
     if (eq) {
       if (brandPick) return setBrandPick(null);
       if (brandSel) return setBrandSel(null);
@@ -915,14 +919,21 @@ export function QuoteBuilder({ pw, initialCustomerId, userMode = false, customer
           <div className={userMode ? "flex flex-col gap-3" : "mr-auto flex flex-wrap items-center gap-1"}>
             {userMode && med && <div className={med === "flow" ? "" : "hidden"}><MedicalFlow m={F.medical} active={med === "flow"} onExit={() => setMed(null)} onDone={medDone} /></div>}
             {userMode && med === "flow" ? null : userMode ? (!path && !soon ? <><div className="text-sm font-bold">اختر نوع النظام:</div><div className="flex flex-col gap-3">{SYS_PICK.map(({ k, label }) => (
-              <Button key={k} type="button" variant="outline" onClick={() => { if (isSoon(k)) { setSoon(k); return; } if (k === "med") { setMed("flow"); return; } setPath(k); setDnPicked(false); setDnChosen(null); setValOk(false); clearResult(); setLastEq(null); if (k === "res" && dn === 30) setDn(50); setDnMode("preset"); setKwhUnit("month"); setComM(null); setTiers(null); setInvs(null); setInvKw(null); setEq(null); setDaily(""); }} className="h-14 text-base font-bold">{label}</Button>
+              <Button key={k} type="button" variant="outline" onClick={() => { if (isSoon(k)) { setSoon(k); return; } if (k === "med") { setMed("flow"); return; } setPath(k); setDnPicked(false); setDnChosen(null); setValOk(false); clearResult(); setLastEq(null); if (k === "res" && dn === 30) setDn(50); setDnMode("preset"); setKwhUnit("month"); setComM(null); setManualSys(false); setTiers(null); setInvs(null); setInvKw(null); setEq(null); setDaily(""); }} className="h-14 text-base font-bold">{label}</Button>
             ))}</div></> : soon ? <div className="rounded-xl border bg-card p-5 text-center"><div className="text-base font-bold">{soonNotice(soon).title}</div><div className="mt-2 text-sm font-bold text-primary">{soonNotice(soon).status}</div><p className="mt-2 text-xs leading-6 text-muted-foreground">{soonNotice(soon).body}</p><button type="button" onClick={() => setSoon(null)} className="mt-4 rounded-lg bg-muted px-3 py-1.5 text-xs font-bold">→ رجوع</button></div> : <button type="button" onClick={uBack} className="self-start rounded-lg bg-muted px-3 py-1.5 text-xs font-bold">→ رجوع</button>) : (["res", "com"] as const).map((k) => (
-              <Button key={k} type="button" size="sm" variant={path === k ? "default" : "secondary"} onClick={() => { setPath(path === k ? null : k); if (k === "res" && dn === 30) setDn(50); setDnMode("preset"); setKwhUnit("month"); setComM(null); setTiers(null); setInvs(null); setInvKw(null); setEq(null); setDaily(""); }} className="font-bold">{k === "res" ? "سكني" : "تجاري"}</Button>
+              <Button key={k} type="button" size="sm" variant={path === k ? "default" : "secondary"} onClick={() => { setPath(path === k ? null : k); if (k === "res" && dn === 30) setDn(50); setDnMode("preset"); setKwhUnit("month"); setComM(null); setManualSys(false); setTiers(null); setInvs(null); setInvKw(null); setEq(null); setDaily(""); }} className="font-bold">{k === "res" ? "سكني" : "تجاري"}</Button>
             ))}
-            {userMode && path === "com" && !comM && <div className="text-sm font-bold">ما متوسط استهلاكك للطاقة؟</div>}
-            {path === "com" && (!userMode || !comM) && <div className={userMode ? "grid grid-cols-1 gap-2" : "contents"}>{(["bill", "kwh", "diesel"] as const).map((m) => (
+            {userMode && path === "com" && !comM && !manualSys && <div className="text-sm font-bold">ما متوسط استهلاكك للطاقة؟</div>}
+            {path === "com" && (!userMode || !comM) && !manualSys && <div className={userMode ? "grid grid-cols-1 gap-2" : "contents"}>{(["bill", "kwh", "diesel"] as const).map((m) => (
               <button key={m} type="button" onClick={() => { setComM(m); setKwhUnit("month"); setDnMode("preset"); setDaily(""); setDnPicked(false); setDnChosen(null); setValOk(false); clearResult(); }} className={`rounded-lg border font-semibold ${userMode ? "h-12 text-sm" : "px-2 py-1.5 text-xs"} ${comM === m ? "border-primary bg-primary/10 text-primary" : "bg-card"}`}>{userMode ? (m === "bill" ? "فاتورة شهرية (ريال)" : m === "kwh" ? "استهلاك (كيلووات)" : "استهلاك الديزل (لتر)") : m === "bill" ? "فاتورة" : m === "kwh" ? "استهلاك (ك.و)" : "الديزل"}</button>
-            ))}</div>}
+            ))}{userMode && <button type="button" onClick={() => { setManualSys(true); setComM(null); clearResult(); }} className="h-12 rounded-lg border bg-card text-sm font-semibold">إدخال المنظومة</button>}</div>}
+            {userMode && path === "com" && manualSys && chosen.length === 0 && <ManualSystemForm items={items as ManualItem[]} onDone={(sel) => {
+              const pr = items.find((i) => i.key === sel.panel.key);
+              setEqNeed(manualDaily(sel.panel.qty, panelWatt(pr?.name ?? "", F.panelW), F.sun)); setNightNeed(null); setLastEq(null);
+              setDnPicked(true); setValOk(true);
+              loadPreset({ type: "com", group: "", title: "منظومة مُدخلة", items: manualLines(sel) });
+              setBatDone(true);
+            }} />}
             {!userMode && path === "com" && comM === "kwh" && (
               <div className="flex items-center gap-1">
                 {([["month", "شهري"], ["day", "يومي"], ["hour", "بالساعة"]] as const).map(([u, l]) => (
