@@ -1,4 +1,6 @@
 # Roadmap
+- [ ] Add the ACTES watermark throughout the app and verify mobile/desktop rendering
+- [ ] Reconnect Firebase Cloud Messaging, GitHub API and n8n after the latest workspace move
 - [x] Open the direct engineers link without a password, retaining protected staff actions; verified live profiles, search and details on phone and desktop
 - [x] Reconnect Firebase Cloud Messaging, GitHub API and n8n in the current workspace; verified GitHub/n8n reads and Firebase validation without delivery
 - [x] Create direct internal engineers portal link and verify login
