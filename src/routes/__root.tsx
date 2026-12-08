@@ -21,6 +21,7 @@ import {
 import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
+import watermarkLogo from "@/assets/actes-logo-clean.png";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 
 function NotFoundComponent() {
@@ -132,6 +133,9 @@ function RootShell({ children }: { children: ReactNode }) {
       </head>
       <body style={{ backgroundColor: "#1f1f21" }}>
         {children}
+        <div className="app-watermark" aria-hidden="true">
+          <img src={watermarkLogo} alt="" draggable={false} />
+        </div>
         <Toaster position="top-center" dir="rtl" />
         <Scripts />
       </body>

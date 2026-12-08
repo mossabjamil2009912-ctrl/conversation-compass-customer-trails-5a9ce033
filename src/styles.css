@@ -147,6 +147,7 @@
 
 /* ACTES CRM theme */
 :root {
+  --watermark-opacity: 0.065;
   --background: oklch(0.975 0.004 260);
   --foreground: oklch(0.22 0.03 200);
   --card: oklch(1 0 0);
@@ -187,6 +188,7 @@
 }
 .dark {
   --background: oklch(0.17 0.02 210);
+  --watermark-opacity: 0.09;
   --foreground: oklch(0.94 0.01 95);
   --card: oklch(0.22 0.025 205);
   --card-foreground: oklch(0.94 0.01 95);
@@ -271,6 +273,25 @@
 }
 
 .app-frame { position: absolute; inset: 0; width: 100%; height: 100%; }
+.app-watermark {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  user-select: none;
+}
+.app-watermark img {
+  display: block;
+  width: min(72vw, 440px);
+  max-height: 42vh;
+  object-fit: contain;
+  opacity: var(--watermark-opacity);
+}
+@media print {
+  .app-watermark { display: none; }
+}
 @media (min-width: 768px) {
   .app-frame { width: 111.12%; height: 111.12%; transform: scale(0.9); transform-origin: top right; }
 }
