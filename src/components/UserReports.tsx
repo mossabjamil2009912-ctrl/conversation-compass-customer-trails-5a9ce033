@@ -1,3 +1,5 @@
+import { HoursPicker } from "@/components/HoursPicker";
+import { dailyFromPeriodLoads, hourlyProfile, type HourPeriod } from "@/lib/load-hours";
 import { toast } from "sonner";
 import { PdfView } from "@/components/PdfView";
 import { HtmlZoomView } from "@/components/HtmlZoomView";
@@ -60,7 +62,7 @@ async function runSms(phone: string, customer: string, file: () => Promise<Uint8
   } catch { toast.error("تعذر إرسال الرسالة النصية، يمكنك تحميل الملف من زر «ملف المنظومة»", { duration: 4000, position: "top-center" }); }
 }
 
-export function UserReports({ lines, total, dailyKwh, loads, city, customer, quotePdf, smsPhone, gate, customerMode = false, ensureQuote, presetName = "", pw = "" }: { pw?: string; customerMode?: boolean; ensureQuote?: ((name: string) => Promise<string>) | undefined; presetName?: string; lines: ReportLine[]; total: number; dailyKwh: number | null; loads?: number[] | null | undefined; city: string; customer: string; quotePdf?: (() => Promise<Uint8Array>) | undefined; smsPhone?: string | null | undefined; gate?: React.ReactNode }) {
+export function UserReports({ lines, total, dailyKwh, loads, city, customer, quotePdf, smsPhone, gate, customerMode = false, ensureQuote, presetName = "", pw = "", manual = false }: { manual?: boolean; pw?: string; customerMode?: boolean; ensureQuote?: ((name: string) => Promise<string>) | undefined; presetName?: string; lines: ReportLine[]; total: number; dailyKwh: number | null; loads?: number[] | null | undefined; city: string; customer: string; quotePdf?: (() => Promise<Uint8Array>) | undefined; smsPhone?: string | null | undefined; gate?: React.ReactNode }) {
   const siteFn = useServerFn(getStudySite);
   const spec = specFromLines(lines);
   const items = itemsFromLines(lines);
@@ -69,6 +71,14 @@ export function UserReports({ lines, total, dailyKwh, loads, city, customer, quo
   const [cty, setCty] = useState<string>(Object.entries(CITY_AR).find(([, l]) => city && city.includes(l.split(" ")[0]!))?.[0] ?? "sanaa");
   const [company, setCompany] = useState(customer); const [diesel, setDiesel] = useState("1.1");
   const [repYear, setRepYear] = useState("12"); const [repPct, setRepPct] = useState("100");
+  const [lm, setLm] = useState<"day" | "hour">("day"); const [dk, setDk] = useState(dailyKwh ? String(Math.round(dailyKwh)) : "");
+  const [per, setPer] = useState<HourPeriod[]>([{ from: 8, to: 17 }]); const [cost, setCost] = useState(String(Math.round(total)));
+  const ld = (): { d: number | null; l: number[] | null } => {
+    if (!manual) return { d: dailyKwh, l: loads ?? null };
+    if (lm === "day") { const d = Number(digits(dk)); if (!(d > 0)) throw new Error("أدخل الاستهلاك اليومي"); return { d, l: null }; }
+    const d = dailyFromPeriodLoads(per); if (!(d > 0) || per.some((x) => !((x.kw ?? 0) > 0))) throw new Error("أدخل حملاً لكل فترة");
+    return { d, l: hourlyProfile(per, d) };
+  };
   const [busy, setBusy] = useState(false); const [err, setErr] = useState<string | null>(null);
   const [view, setView] = useState<View | null>(null);
   const [sldTheme, setSldTheme] = useState<SldTheme>("dark");
@@ -86,12 +96,12 @@ export function UserReports({ lines, total, dailyKwh, loads, city, customer, quo
   const pvsyst = () => run(async () => {
     const t = Number(digits(tilt)); if (!(t >= 0 && t <= 60)) throw new Error("الميلان بين 0 و 60 درجة");
     const p = Number(digits(pitch)); if (!(p > 2.38 && p <= 30)) throw new Error("التباعد بين الصفوف يجب أن يكون بين 2.5 و 30 متر");
-    pdfView("دراسة PVsyst", await pvBytes(t, dir, p), `${who}_PVsyst.pdf`);
+    pdfView("دراسة PVsyst", await pvBytes(t, dir, p, ld()), `${who}_PVsyst.pdf`);
   });
-  const pvBytes = async (t: number, d: Direction, p: number) => {
+  const pvBytes = async (t: number, d: Direction, p: number, L: { d: number | null; l: number[] | null } = { d: dailyKwh, l: loads ?? null }) => {
     const site = await siteFn({ data: { city: cty, tilt: t, dir: d } });
     const { buildReport } = await import("@/lib/pvsyst-pdf");
-    return buildReport(who, { ...spec!, dailyKwh, loads: loads ?? null, pitch: p }, site, new Date(), items);
+    return buildReport(who, { ...spec!, dailyKwh: L.d, loads: L.l, pitch: p }, site, new Date(), items);
   };
   const sld = () => run(async () => {
     setSldTheme("dark"); setSldOrient("landscape");
@@ -114,14 +124,16 @@ export function UserReports({ lines, total, dailyKwh, loads, city, customer, quo
     const dp = Number(digits(diesel)); if (!(dp > 0)) throw new Error("أدخل سعر لتر الديزل");
     const ry = Number(digits(repYear)); const rp = Number(digits(repPct));
     if (batteryCapex > 0 && (!(ry >= 0 && ry <= 25) || !(rp >= 0 && rp <= 200))) throw new Error("تحقق من سنة ونسبة استبدال البطاريات");
-    const html = await feasHtml(company.trim(), dp, ry, rp);
+    const L = ld(); const cx = manual ? Number(digits(cost)) : total; if (!(cx > 0)) throw new Error("أدخل تكلفة المنظومة");
+    const html = await feasHtml(company.trim(), dp, ry, rp, L, cx);
     const file = `دراسة جدوى - ${company.trim()}.pdf`;
     setView({ title: "دراسة الجدوى الاقتصادية", html, file, pdf: null });
     import("@/lib/html-pdf").then(({ htmlPagesToPdf }) => htmlPagesToPdf(html))
       .then((bin) => setView((prev) => prev && prev.html === html ? { ...prev, pdf: pdfBlob(bin) } : prev))
       .catch((e: Error) => setView((prev) => prev && prev.html === html ? { ...prev, pdfErr: "تعذر تجهيز الملف: " + e.message } : prev));
   });
-  const feasHtml = async (name: string, dp: number, ry: number, rp: number) => {
+  const feasHtml = async (name: string, dp: number, ry: number, rp: number, L: { d: number | null; l: number[] | null } = { d: dailyKwh, l: loads ?? null }, capex = total) => {
+    const dailyKwh = L.d, loads = L.l;
     const [{ feasibility }, { simulateDay }, { feasibilityHtml }] = await Promise.all([
       import("@/lib/feasibility-calc"),
       import("@/lib/feasibility-day"),
@@ -130,7 +142,7 @@ export function UserReports({ lines, total, dailyKwh, loads, city, customer, quo
     const site = await siteFn({ data: { city: cty, tilt: 15, dir: "s" } }).catch(() => SANAA_SITE);
     const sim = simulate({ ...spec!, dailyKwh, loads: loads ?? null }, site);
     const annualKwh = Math.round(dailyKwh ? Math.min(sim.produced, dailyKwh * 365) : sim.produced);
-    const f = feasibility({ capex: total, annualKwh, dieselPrice: dp, batteryCapex, batteryReplaceYear: ry, batteryReplacePct: rp / 100 });
+    const f = feasibility({ capex, annualKwh, dieselPrice: dp, batteryCapex, batteryReplaceYear: ry, batteryReplacePct: rp / 100 });
     const day = simulateDay({ dailyPvKwh: sim.produced / 365, batKwh: spec!.batKwh, invKw: spec!.kw * spec!.invCount, loads: loads ?? null, dailyLoadKwh: dailyKwh });
     const pos = lines.filter((l) => l.qty > 0);
     const firstSpecs = (cats: string[], fallback: string) => pos.filter((l) => l.category && cats.includes(l.category)).flatMap((l) => l.specs ?? []).slice(0, 3).join(" • ") || fallback;
@@ -225,8 +237,15 @@ export function UserReports({ lines, total, dailyKwh, loads, city, customer, quo
     <button type="button" disabled={sysBusy} onClick={() => void systemFile()} className={`${big} flex items-center justify-center gap-1.5 border-s-blue bg-card text-s-blue disabled:opacity-60`}><FolderOpen className="h-4 w-4" />{sysBusy ? "جارٍ تجهيز ملف المنظومة..." : "ملف المنظومة"}</button>
     {err && !dlg && <p className="text-center text-xs font-semibold text-destructive">{err}</p>}
     {dlg && <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/60 p-4" onClick={() => !busy && setDlg(null)}>
-      <div className="flex w-full max-w-sm flex-col gap-3 rounded-xl bg-card p-4 shadow-xl" onClick={(e) => e.stopPropagation()}>
+      <div className="flex w-full max-h-[90vh] max-w-sm flex-col gap-3 overflow-y-auto rounded-xl bg-card p-4 shadow-xl" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between"><b>{dlg === "pv" ? "دراسة PVsyst" : "دراسة الجدوى الاقتصادية"}</b><button type="button" aria-label="إغلاق" onClick={() => setDlg(null)}><X className="h-4 w-4" /></button></div>
+        {manual && <>
+          <div className="text-xs font-bold">الأحمال</div>
+          <div className="grid grid-cols-2 gap-1">{([["day", "يومي"], ["hour", "بالساعة"]] as const).map(([k, l]) => <button key={k} type="button" onClick={() => setLm(k)} className={chip(lm === k)}>{l}</button>)}</div>
+          {lm === "day" ? <input value={dk} onChange={(e) => setDk(e.target.value.replace(/[^\d.٠-٩]/g, ""))} inputMode="decimal" aria-label="الاستهلاك اليومي" placeholder="الاستهلاك اليومي (ك.و/يوم)" className="h-10 rounded-lg border bg-background px-3 text-center text-sm" />
+            : <HoursPicker periods={per} onChange={setPer} withLoads />}
+          {dlg === "fe" && <label className="flex items-center justify-between gap-2 text-xs font-bold">تكلفة المنظومة بالدولار<input value={cost} onChange={(e) => setCost(e.target.value.replace(/[^\d.٠-٩]/g, ""))} inputMode="decimal" aria-label="تكلفة المنظومة" className="h-9 w-28 rounded-lg border bg-background px-2 text-center text-sm" /></label>}
+        </>}
         {dlg === "pv" ? <>
           <div className="text-xs font-bold">الميلان (درجة)</div>
           <div className="grid grid-cols-5 gap-1">{["5", "10", "15", "20", "25"].map((v) => <button key={v} type="button" onClick={() => setTilt(v)} className={chip(tilt === v)}>{v}°</button>)}</div>
