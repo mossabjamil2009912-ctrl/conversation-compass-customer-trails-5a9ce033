@@ -152,7 +152,7 @@ function Index() {
     <FrontendRedirect />
     <header className="flex shrink-0 items-center justify-between gap-2 border-b border-border px-2 py-3">
       <div className="flex items-center gap-1">
-        <Button variant="ghost" size="icon" aria-label="الرجوع" onClick={backToStart}><ArrowRight /></Button>
+        <Button variant="ghost" size="icon" aria-label="الرجوع" className="ms-[2cm]" onClick={backToStart}><ArrowRight /></Button>
         <span className="logo-fx"><img src={logo} alt="ACTES أكتس" className="h-10 w-auto" /></span>
       </div>
       <Button variant="ghost" size="sm" onClick={onLogout}><LogOut />تسجيل الخروج</Button>
@@ -165,7 +165,7 @@ function Index() {
   if (section === 'sales' && !salesArea) return <div dir="rtl" className="flex min-h-screen flex-col bg-background">
     <FrontendRedirect />
     <header className="flex items-center justify-between gap-2 border-b border-border p-3">
-      <Button variant="ghost" size="icon" aria-label="الرجوع" onClick={chooseSection}><ArrowRight /></Button>
+      <Button variant="ghost" size="icon" aria-label="الرجوع" className="ms-[2cm]" onClick={chooseSection}><ArrowRight /></Button>
       <h1 className="text-base font-bold">{sectionLabels.sales}</h1>
       <span className="logo-fx"><img src={logo} alt="ACTES أكتس" className="h-9 w-auto" /></span>
     </header>
@@ -176,7 +176,7 @@ function Index() {
   </div>;
   if (section === 'service' && !area) return <div dir="rtl" className="flex min-h-screen flex-col bg-background lg:h-screen">
     <header className="flex items-center justify-between gap-2 border-b border-border p-3">
-      <Button variant="ghost" size="icon" aria-label="الرجوع" onClick={area ? () => setArea(null) : chooseSection}><ArrowRight /></Button>
+      <Button variant="ghost" size="icon" aria-label="الرجوع" className="ms-[2cm]" onClick={area ? () => setArea(null) : chooseSection}><ArrowRight /></Button>
       {area ? <span className="logo-fx"><img src={logo} alt="ACTES أكتس" className="h-10 w-auto" /></span> : <h1 className="text-base font-bold">{sectionLabels.service}</h1>}
       {area ? <span className="w-9" aria-hidden="true" /> : <span className="logo-fx"><img src={logo} alt="أكتس" className="h-9 w-auto" /></span>}
     </header>

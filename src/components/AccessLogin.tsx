@@ -65,7 +65,7 @@ export function AccessLogin({ onOk, directTitle }: { onOk: (mode: "user" | "admi
         {directTitle && <h1 className="text-lg font-bold">{directTitle}</h1>}
       </div>
       {section === 'user' && <header className="flex items-center gap-3">
-        <Button variant="ghost" size="icon" aria-label="الرجوع" disabled={busy} onClick={userPath || hubView ? backToPaths : backToSections}><ArrowRight /></Button>
+        <Button variant="ghost" size="icon" aria-label="الرجوع" className="ms-[2cm]" disabled={busy} onClick={userPath || hubView ? backToPaths : backToSections}><ArrowRight /></Button>
         <h1 className="text-lg font-bold">إدارة المسارات</h1>
       </header>}
       {!directTitle && section !== 'user' && <div className="grid gap-3">

@@ -46,7 +46,7 @@ function CustomerPage() {
   return <div dir="rtl" className="flex min-h-screen flex-col bg-background lg:h-screen lg:overflow-hidden">
     <header className="relative z-[60] flex shrink-0 items-center justify-between gap-2 border-b border-border px-3 py-3">
       {showBack
-        ? <Button variant="ghost" size="icon" aria-label="الرجوع" onClick={backOneStep}><ArrowRight /></Button>
+        ? <Button variant="ghost" size="icon" aria-label="الرجوع" className="ms-[2cm]" onClick={backOneStep}><ArrowRight /></Button>
         : <span className="h-9 w-9 shrink-0" aria-hidden="true" />}
       <span className="logo-fx"><img src={logo} alt="ACTES أكتس" className="h-10 w-auto" /></span>
       <span className="h-9 w-9 shrink-0" aria-hidden="true" />

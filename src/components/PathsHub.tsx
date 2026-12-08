@@ -25,7 +25,7 @@ export function PathsHub({ pw, onBack }: { pw: string; onBack: () => void }) {
   const title = view ? items.find(x => x.k === view)!.l : "إدارة المسارات";
   return <div dir="rtl" className="flex min-h-screen flex-col bg-background lg:h-screen">
     <header className="flex items-center justify-between gap-2 border-b border-border p-3">
-      <Button variant="ghost" size="icon" aria-label="الرجوع" onClick={page ? () => setView(null) : onBack}><ArrowRight /></Button>
+      <Button variant="ghost" size="icon" aria-label="الرجوع" className="ms-[2cm]" onClick={page ? () => setView(null) : onBack}><ArrowRight /></Button>
       <h1 className="text-base font-bold">{page ? title : "إدارة المسارات"}</h1>
       <span className="logo-fx"><img src={logo} alt="أكتس" className="h-9 w-auto" /></span>
     </header>
