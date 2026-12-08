@@ -15,6 +15,12 @@ describe("manual system", () => {
     expect(manualValid({ panel: { key: "P", qty: 0 }, inverter: { key: "I", qty: 1 }, battery: null })).toBe(false);
     expect(manualValid({ ...base, battery: { key: "B", qty: 0 } })).toBe(false);
   });
+  it("accepts open counts above 60 for panels, inverters and batteries", () => {
+    const big = { panel: { key: "P", qty: 250 }, inverter: { key: "I", qty: 8 } };
+    expect(manualValid({ ...big, battery: { key: "B", qty: 40 } })).toBe(true);
+    expect(manualLines({ ...big, battery: { key: "B", qty: 40 } })).toEqual([["P", 250], ["I", 8], ["B", 40]]);
+    expect(manualValid({ ...big, battery: { key: "B", qty: 120 } })).toBe(true);
+  });
   it("estimates daily kWh from panels", () => {
     expect(panelWatt("لوح شمسي 620W", 550)).toBe(620);
     expect(panelWatt("لوح", 550)).toBe(550);

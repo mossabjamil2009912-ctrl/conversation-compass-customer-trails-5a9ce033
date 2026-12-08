@@ -2,8 +2,7 @@ import { useState } from "react";
 import { MANUAL_CATS, manualOptions, manualValid, type ManualItem, type ManualSel } from "@/lib/manual-system";
 
 const sel = "h-12 w-full min-w-0 rounded-lg border bg-card px-2 text-sm";
-const num = "h-12 w-20 shrink-0 rounded-lg border bg-card px-2 text-center text-sm";
-const QTY = Array.from({ length: 60 }, (_, i) => i + 1);
+const num = "h-12 w-20 shrink-0 rounded-lg border bg-card px-2 text-center text-sm [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none";
 
 function Row({ title, opts, value, qty, none, onKey, onQty }: { title: string; opts: ManualItem[]; value: string; qty: number; none?: string; onKey: (k: string) => void; onQty: (q: number) => void }) {
   return (
@@ -14,9 +13,18 @@ function Row({ title, opts, value, qty, none, onKey, onQty }: { title: string; o
           <option value="">{none ?? "اختر"}</option>
           {opts.map((o) => <option key={o.key} value={o.key}>{o.name}</option>)}
         </select>
-        <select aria-label={`عدد ${title}`} value={qty} disabled={!value} onChange={(e) => onQty(Number(e.target.value))} className={num}>
-          {QTY.map((n) => <option key={n} value={n}>{n}</option>)}
-        </select>
+        <input
+          type="number"
+          inputMode="numeric"
+          min={1}
+          step={1}
+          aria-label={`عدد ${title}`}
+          disabled={!value}
+          value={qty > 0 ? String(qty) : ""}
+          placeholder="0"
+          onChange={(e) => onQty(Math.floor(Number(e.target.value) || 0))}
+          className={num}
+        />
       </div>
     </div>
   );
