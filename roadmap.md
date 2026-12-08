@@ -8,3 +8,5 @@
 - [x] Reconnect Firebase Cloud Messaging, GitHub API and n8n in the new workspace
 - [ ] Scheduled jobs (study SMS check, daily GitHub backup) — waiting on owner's go-ahead
 - [x] Remove the duplicate «خدمة العملاء» button from «الخدمات والدعم الفني»; customer path lives in «إدارة المسارات»
+
+- [x] Refine internal engineers portal with compact cards and formal styling; verified live profiles, registration tab and add screen on mobile and desktop
