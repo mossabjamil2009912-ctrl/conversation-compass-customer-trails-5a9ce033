@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { Link } from "@tanstack/react-router";
-import { Lock, Headphones, ShieldCheck, ShoppingCart, User } from "lucide-react";
+import { ArrowRight, Lock, Headphones, ShieldCheck, ShoppingCart, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { sectionLabels, type CrmSection } from "@/lib/crm-sections";
 import { FrontendRedirect } from "@/components/FrontendRedirect";
@@ -9,6 +9,7 @@ import { loginAccess } from "@/lib/quote-access.functions";
 import { UserLoginForm } from "@/components/UserLoginForm";
 import logo from "@/assets/actes-logo.png";
 import { enterRememberedAdmin, rememberedAdmin } from "@/lib/remembered-admin";
+import { useBackLayer } from "@/lib/use-back-layer";
 
 const HUB_ITEMS: [string, string][] = [["adminQuotes", "إرشيف عروض الإدارة"], ["customerQuotes", "إرشيف عروض العملاء"], ["customerSettings", "إعدادات مسار العملاء"], ["team", "فريق الإدارة"]];
 
@@ -30,6 +31,15 @@ export function AccessLogin({ onOk }: { onOk: (mode: "user" | "admin", password:
     finally { setBusy(false); }
   };
   const cancelHold = () => { if (holdTimer.current) clearTimeout(holdTimer.current); holdTimer.current = null; setHolding(false); };
+  const backToSections = () => {
+    cancelHold(); setSection(null); setUserPath(null); setHubView(null); setError(''); setPassword('');
+  };
+  const backToPaths = () => {
+    cancelHold(); setUserPath(null); setHubView(null); setError('');
+  };
+  useBackLayer(section === 'user', backToSections);
+  useBackLayer(section === 'user' && (userPath !== null || hubView !== null), backToPaths);
+  useEffect(() => () => { if (holdTimer.current) clearTimeout(holdTimer.current); }, []);
   const startHold = () => {
     if ((section !== "admin" && section !== "user") || !password || busy) return;
     cancelHold(); setHolding(true);
@@ -41,7 +51,11 @@ export function AccessLogin({ onOk }: { onOk: (mode: "user" | "admin", password:
       <div className="flex flex-col items-center gap-3">
         <span className="logo-fx"><img src={logo} alt="ACTES أكتس" className="h-20 w-auto" /></span>
       </div>
-      <div className="grid gap-3">
+      {section === 'user' && <header className="flex items-center gap-3">
+        <Button variant="ghost" size="icon" aria-label="الرجوع" disabled={busy} onClick={userPath || hubView ? backToPaths : backToSections}><ArrowRight /></Button>
+        <h1 className="text-lg font-bold">إدارة المسارات</h1>
+      </header>}
+      {section !== 'user' && <div className="grid gap-3">
         {(['sales', 'service', 'user', 'admin'] as const).map((item) => {
           const Icon = item === 'sales' ? ShoppingCart : item === 'service' ? Headphones : item === 'user' ? User : ShieldCheck;
           return <Button key={item} variant={section === item ? 'default' : 'outline'} className="h-14 justify-start px-5" aria-pressed={section === item} disabled={busy} onClick={async () => {
@@ -55,13 +69,11 @@ export function AccessLogin({ onOk }: { onOk: (mode: "user" | "admin", password:
             finally { setBusy(false); }
           }}><Icon />{sectionLabels[item]}</Button>;
         })}
-      </div>
-      {section === 'user' && !busy && <div className="grid gap-2">
-        <div className="grid grid-cols-2 gap-2">
-          <Button variant={userPath === 'admin' ? 'default' : 'outline'} onClick={() => { setUserPath('admin'); setHubView(null); }}>مسار الإدارة</Button>
-          <Button variant="outline" asChild><Link to="/customer">مسار العملاء</Link></Button>
-        </div>
-        {HUB_ITEMS.map(([k, l]) => <Button key={k} variant={hubView === k ? 'default' : 'outline'} className="justify-start" onClick={() => { setHubView(k); setUserPath(null); setError(''); }}>{l}</Button>)}
+      </div>}
+      {section === 'user' && !userPath && !hubView && !busy && <div className="grid gap-3">
+        <Button variant="outline" className="h-14 justify-start px-5" onClick={() => { setUserPath('admin'); setHubView(null); }}>مسار الإدارة</Button>
+        <Button variant="outline" className="h-14 justify-start px-5" asChild><Link to="/customer">مسار العملاء</Link></Button>
+        {HUB_ITEMS.map(([k, l]) => <Button key={k} variant="outline" className="h-14 justify-start px-5" onClick={() => { setHubView(k); setUserPath(null); setError(''); }}>{l}</Button>)}
       </div>}
       {section === 'user' && userPath === 'admin' && !busy && <UserLoginForm onOk={() => onOk('user', '', 'user')} />}
       {section && !(section === 'user' && !hubView) && !busy && <form className="space-y-3" onSubmit={async (e) => {
@@ -70,7 +82,7 @@ export function AccessLogin({ onOk }: { onOk: (mode: "user" | "admin", password:
         if (section === "admin" || section === "user") { setError(WRONG); return; }
         await submit(section);
       }}>
-        <label htmlFor="access-password" className="block text-sm font-semibold">{section === "user" && hubView ? `${HUB_ITEMS.find(x => x[0] === hubView)![1]} — كلمة مرور المسؤول` : "كلمة مرور المسؤول"}</label>
+        <label htmlFor="access-password" className="block text-sm font-semibold">{section === "user" && hubView ? `${HUB_ITEMS.find(x => x[0] === hubView)?.[1] ?? ''} — كلمة مرور المسؤول` : "كلمة مرور المسؤول"}</label>
         <div className="relative"><Lock className="absolute right-3 top-3 h-4 w-4 text-muted-foreground" /><input id="access-password" type="password" autoComplete="current-password" autoFocus value={password} onChange={(e) => setPassword(e.target.value)} className="h-10 w-full rounded-md border border-input bg-background pr-9 pl-3 outline-none focus:ring-2 focus:ring-ring" /></div>
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
         <Button type="submit" className="relative w-full overflow-hidden select-none" disabled={busy || !password}
