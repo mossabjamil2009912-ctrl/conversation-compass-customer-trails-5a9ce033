@@ -44,7 +44,7 @@ import { PathsHub } from "@/components/PathsHub";
 import { FilePlus2, Route as RouteIcon } from "lucide-react";
 import { BotFlow } from "@/components/BotFlow";
 import { CustomerExperience } from "@/components/CustomerExperience";
-import { sectionLabels, sectionViews, isSupportChat, type CrmSection, type ServiceArea, type CrmView } from "@/lib/crm-sections";
+import { sectionLabels, sectionViews, isSupportChat, type CrmSection, type ServiceArea, type SalesArea, type CrmView } from "@/lib/crm-sections";
 import { ActsAdmin } from "@/components/ActsAdmin";
 import { ChatActions, DeletedChats, useLongPress } from "@/components/ChatDelete";
 import { Users as UsersIcon } from "lucide-react";
@@ -129,7 +129,9 @@ function Index() {
   const [mode, setMode] = useState<"user" | "admin" | null>(null);
   const [section, setSection] = useState<CrmSection | null>(null);
   const [area, setArea] = useState<ServiceArea | null>(null);
+  const [salesArea, setSalesArea] = useState<SalesArea | null>(null);
   useBackLayer(area !== null, () => setArea(null));
+  useBackLayer(salesArea !== null, () => setSalesArea(null));
   const get = useServerFn(getAccess), logout = useServerFn(logoutAccess);
   const qc = useQueryClient();
   useEffect(() => { let active = true; void get().then((r) => {
@@ -139,11 +141,11 @@ function Index() {
   }).catch(() => {}); return () => { active = false; }; }, [get]);
   const onLogout = () => { void logout().then(() => { if (mode === "user") forgetUser(); qc.clear(); setPw(null); setMode(null); }); };
   // User-path back arrow: return to the section-choice screen without logging out.
-  const backToStart = () => { setMode(null); setSection(null); setArea(null); };
+  const backToStart = () => { setMode(null); setSection(null); setArea(null); setSalesArea(null); };
   useBackLayer(mode === "user", backToStart);
   if (!mode || pw === null || (mode === "admin" && !section)) return <AccessLogin onOk={(m, p, picked) => {
     qc.clear(); rememberAccess(m, p);
-    setPw(p); setMode(m); setSection(picked); setArea(null); localStorage.setItem("actes_section", picked);
+    setPw(p); setMode(m); setSection(picked); setArea(null); setSalesArea(null); localStorage.setItem("actes_section", picked);
   }} />;
   if (mode === "user") return <div dir="rtl" className="flex min-h-screen flex-col bg-background lg:h-screen lg:overflow-hidden">
     <FrontendRedirect />
@@ -156,9 +158,21 @@ function Index() {
     </header>
     <div className="min-h-0 flex-1"><QuoteBuilder pw="" userMode /></div>
   </div>;
-  const chooseSection = () => { setSection(null); setArea(null); localStorage.removeItem('actes_section'); };
+  const chooseSection = () => { setSection(null); setArea(null); setSalesArea(null); localStorage.removeItem('actes_section'); };
   if (!section) return null;
   if (section === 'user') return <PathsHub pw={pw} onBack={chooseSection} />;
+  if (section === 'sales' && !salesArea) return <div dir="rtl" className="flex min-h-screen flex-col bg-background">
+    <FrontendRedirect />
+    <header className="flex items-center justify-between gap-2 border-b border-border p-3">
+      <Button variant="ghost" size="icon" aria-label="الرجوع" onClick={chooseSection}><ArrowRight /></Button>
+      <h1 className="text-base font-bold">{sectionLabels.sales}</h1>
+      <span className="logo-fx"><img src={logo} alt="ACTES أكتس" className="h-9 w-auto" /></span>
+    </header>
+    <main className="mx-auto grid w-full max-w-md gap-3 p-6">
+      <Button variant="outline" className="h-16 justify-start" onClick={() => setSalesArea('conversations')}><MessageCircle />المحادثات والطلبات</Button>
+      <Button variant="outline" className="h-16 justify-start" onClick={() => setSalesArea('catalog')}><LayoutGrid />الأصناف والأسعار</Button>
+    </main>
+  </div>;
   const services: { key: ServiceArea; label: string }[] = [
     { key: 'support', label: 'الدعم الفني' }, { key: 'engineers', label: 'بوابة المهندسين' },
     { key: 'customer', label: 'خدمة العملاء' }, { key: 'maintenance', label: 'الصيانة' },
@@ -173,10 +187,10 @@ function Index() {
       {services.map(item => <Button key={item.key} variant="outline" className="h-16 justify-start" onClick={() => setArea(item.key)}><Headphones />{item.label}</Button>)}
     </main>}
   </div>;
-  return <Dashboard key={`${section}-${area}`} pw={pw} section={section} area={area ?? undefined} onBack={section === 'service' ? () => setArea(null) : chooseSection} onLogout={onLogout} />;
+  return <Dashboard key={`${section}-${area}-${salesArea}`} pw={pw} section={section} area={area ?? undefined} salesArea={salesArea ?? undefined} onBack={section === 'service' ? () => setArea(null) : section === 'sales' ? () => setSalesArea(null) : chooseSection} onLogout={onLogout} />;
 }
 
-function Dashboard({ pw, onLogout, section, area, onBack }: { pw: string; onLogout: () => void; section: CrmSection; area?: ServiceArea | undefined; onBack: () => void }) {
+function Dashboard({ pw, onLogout, section, area, salesArea, onBack }: { pw: string; onLogout: () => void; section: CrmSection; area?: ServiceArea | undefined; salesArea?: SalesArea | undefined; onBack: () => void }) {
   const list = useServerFn(listCustomers);
   const { data: allCustomers = [], isLoading } = useQuery(offlineQuery({
     queryKey: ["customers"],
@@ -185,7 +199,7 @@ function Dashboard({ pw, onLogout, section, area, onBack }: { pw: string; onLogo
   }));
   const { data: tickets = [] } = useTickets(pw);
   const customers = useMemo(() => section === 'service' && area === 'support' ? allCustomers.filter(c => isSupportChat(c, tickets)) : allCustomers.filter(c => !isSupportChat(c, tickets)), [allCustomers, section, area, tickets]);
-  const allowedViews = sectionViews(section, area);
+  const allowedViews = sectionViews(section, area, salesArea);
   const rootView = allowedViews[0] ?? 'chats';
   // حفظ كل المحادثات على الجهاز للعمل دون إنترنت
   const qcAll = useQueryClient();
@@ -350,10 +364,10 @@ function Dashboard({ pw, onLogout, section, area, onBack }: { pw: string; onLogo
         <div className="relative mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 md:flex-nowrap">
           <h1 className="flex shrink-0 items-center gap-2 text-sm font-bold md:text-lg">
             <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary text-primary-foreground"><MessageCircle className="h-4 w-4" /></span>
-            {area === "maintenance" ? "الصيانة" : area === "engineers" ? "بوابة المهندسين" : area === "support" ? "الدعم الفني" : sectionLabels[section]}
+            {section === "sales" ? salesArea === "catalog" ? "الأصناف والأسعار" : "المحادثات والطلبات" : area === "maintenance" ? "الصيانة" : area === "engineers" ? "بوابة المهندسين" : area === "support" ? "الدعم الفني" : sectionLabels[section]}
           </h1>
           <nav className="order-last grid w-full grid-cols-5 items-center gap-0.5 md:order-none md:flex md:w-auto md:flex-1 md:justify-center">
-            {tabs.map((t) => (
+            {(tabs.length > 1 ? tabs : []).map((t) => (
               <button key={t.k} {...(t.k === "chats" ? chatsHold.handlers : {})} style={t.k === "chats" ? { touchAction: "manipulation", WebkitTouchCallout: "none", userSelect: "none" } : undefined}
                 onClick={() => { if (t.k === "chats" && chatsHold.fired()) return; switchView(t.k); if (t.k !== "chats") setOpenId(null); }}
                 className={`relative flex min-w-0 flex-col items-center justify-center gap-0.5 rounded-lg px-0.5 py-1 text-[10px] font-semibold leading-tight md:flex-row md:gap-1 md:px-2 md:text-xs ${view === t.k ? "bg-primary text-primary-foreground shadow" : "hover:bg-ink-foreground/10"}`}>

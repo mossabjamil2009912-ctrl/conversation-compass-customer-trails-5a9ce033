@@ -1,4 +1,5 @@
 # Roadmap
+- [x] Split sales into conversations/orders and catalog/prices screens; verify navigation
 - [x] Automatically save team-generated quotes and verify creator attribution
 - [x] Support reply notifications (in-app alert + phone push)
 - [x] Support name + phone registered once, locked per device

@@ -1,8 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { sectionViews, sectionLabels, validSection, isSupportCustomer } from '@/lib/crm-sections';
 describe('CRM section navigation', () => {
-  it('sales has conversations, orders, catalog, quote creation and customer service quotes', () => {
-    expect(sectionViews('sales')).toEqual(['chats', 'orders', 'catalog', 'quote']);
+  it('sales opens its area picker without defaulting to conversations', () => {
+    expect(sectionViews('sales')).toEqual([]);
+  });
+  it('sales conversations keeps orders and quote creation without catalog', () => {
+    expect(sectionViews('sales', undefined, 'conversations')).toEqual(['chats', 'orders', 'quote']);
+  });
+  it('sales catalog is separate from conversations and orders', () => {
+    expect(sectionViews('sales', undefined, 'catalog')).toEqual(['catalog']);
   });
   it('user path is a first-screen entry above system administrator', () => {
     expect(validSection('user')).toBe('user');
