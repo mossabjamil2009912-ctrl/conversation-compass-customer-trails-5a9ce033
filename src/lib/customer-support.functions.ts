@@ -18,7 +18,7 @@ async function chatter(preview: z.infer<typeof Preview>): Promise<{ phone: strin
 async function customerSession() {
   const { quoteSession } = await import("./quote-access.server");
   const session = await quoteSession(process.env["QUOTE_SESSION_SECRET"]);
-  if (!session.data.customer) throw new Error("افتح رابط خدمة العملاء أولاً");
+  if (!session.data.customer) throw new Error("افتح مسار العملاء أولاً");
   return session;
 }
 

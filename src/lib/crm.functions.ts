@@ -491,7 +491,7 @@ export const saveQuote = createServerFn({ method: "POST" })
     if (access.mode === "user") rest.customer_id = null;
     const total = rest.items.reduce((s, i) => s + i.price * i.qty, 0);
     const created_by_team_id = access.session?.data.teamId ?? null;
-    // Customer-service path (public link or the in-app button) always lands in sales «خدمة العملاء».
+    // Customer path (public link or the «مسار العملاء» preview) always lands in «إرشيف عروض العملاء».
     const isCustomer = Boolean(access.session?.data.customer) || via === "customer";
     if (isCustomer && !rest.phone) rest.phone = access.session?.data.phone ?? null;
     const { data: row, error } = await supabaseAdmin.from("quotes").insert({ ...rest, total, created_by_team_id, created_via: isCustomer ? "customer" : null }).select("id, quote_no").single();

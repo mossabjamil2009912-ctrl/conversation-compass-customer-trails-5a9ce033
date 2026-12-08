@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { sectionViews, sectionLabels, validSection, isSupportCustomer } from '@/lib/crm-sections';
+import { sectionViews, sectionLabels, validSection, isSupportCustomer, serviceAreas } from '@/lib/crm-sections';
 describe('CRM section navigation', () => {
   it('sales opens its area picker without defaulting to conversations', () => {
     expect(sectionViews('sales')).toEqual([]);
@@ -23,6 +23,10 @@ describe('CRM section navigation', () => {
   });
   it('maintenance has no CRM lists yet', () => {
     expect(sectionViews('service', 'maintenance')).toEqual([]);
+  });
+  it('customer service is not offered under services and technical support', () => {
+    expect(serviceAreas.map(a => a.key)).toEqual(['support', 'engineers', 'maintenance']);
+    expect(serviceAreas.map(a => a.label)).not.toContain('خدمة العملاء');
   });
   it('administrator has flow and customer settings', () => {
     expect(sectionViews('admin')).toEqual(['flow']);

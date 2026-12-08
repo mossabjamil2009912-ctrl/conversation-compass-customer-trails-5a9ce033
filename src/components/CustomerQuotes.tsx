@@ -9,7 +9,7 @@ type Group = Awaited<ReturnType<typeof listCustomerQuotes>>[number];
 type Quote = Group["quotes"][number];
 const money = (n: number) => `$${Number(n).toLocaleString("en-US", { maximumFractionDigits: 2 })}`;
 
-/** Sales «خدمة العملاء»: people who made quotes from the customer link, then their quotes. */
+/** «إرشيف عروض العملاء»: people who made quotes from the customer link, then their quotes. */
 export function CustomerQuotes({ pw }: { pw: string }) {
   const list = useServerFn(listCustomerQuotes);
   const [groups, setGroups] = useState<Group[] | null>(null);
@@ -22,7 +22,7 @@ export function CustomerQuotes({ pw }: { pw: string }) {
   const back = q ? () => setQ(null) : who ? () => setWho(null) : null;
   return <div dir="rtl" className="space-y-3 p-3">
     <div className="flex items-center gap-2">{back && <button onClick={back} aria-label="رجوع"><ArrowRight className="h-4 w-4" /></button>}
-      <h2 className="font-bold">{q ? q.quote_no : who ? `عروض ${who.name}` : "خدمة العملاء — عروض الأسعار"}</h2></div>
+      <h2 className="font-bold">{q ? q.quote_no : who ? `عروض ${who.name}` : "مسار العملاء — عروض الأسعار"}</h2></div>
     {err ? <p className="text-sm text-destructive">{err}</p>
       : !groups ? <p className="text-sm text-muted-foreground">جارٍ التحميل...</p>
       : q ? <QuoteDetail q={q} />

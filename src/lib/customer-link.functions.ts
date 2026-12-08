@@ -65,7 +65,7 @@ export const createCustomerOrder = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-/** «خدمة العملاء» in sales: everyone who made a quote through the customer link, with their quotes. */
+/** «إرشيف عروض العملاء»: everyone who made a quote through the customer link, with their quotes. */
 export const listCustomerQuotes = createServerFn({ method: "POST" })
   .inputValidator((d) => z.object({ pw: z.string() }).parse(d))
   .handler(async ({ data }) => {

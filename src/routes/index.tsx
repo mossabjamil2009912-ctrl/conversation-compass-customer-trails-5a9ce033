@@ -43,8 +43,7 @@ import { QuoteBuilder } from "@/components/QuoteBuilder";
 import { PathsHub } from "@/components/PathsHub";
 import { FilePlus2, Route as RouteIcon } from "lucide-react";
 import { BotFlow } from "@/components/BotFlow";
-import { CustomerExperience } from "@/components/CustomerExperience";
-import { sectionLabels, sectionViews, isSupportChat, type CrmSection, type ServiceArea, type SalesArea, type CrmView } from "@/lib/crm-sections";
+import { sectionLabels, sectionViews, isSupportChat, serviceAreas, type CrmSection, type ServiceArea, type SalesArea, type CrmView } from "@/lib/crm-sections";
 import { ActsAdmin } from "@/components/ActsAdmin";
 import { ChatActions, DeletedChats, useLongPress } from "@/components/ChatDelete";
 import { Users as UsersIcon } from "lucide-react";
@@ -173,19 +172,15 @@ function Index() {
       <Button variant="outline" className="h-16 justify-start" onClick={() => setSalesArea('catalog')}><LayoutGrid />الأصناف والأسعار</Button>
     </main>
   </div>;
-  const services: { key: ServiceArea; label: string }[] = [
-    { key: 'support', label: 'الدعم الفني' }, { key: 'engineers', label: 'بوابة المهندسين' },
-    { key: 'customer', label: 'خدمة العملاء' }, { key: 'maintenance', label: 'الصيانة' },
-  ];
-  if (section === 'service' && (!area || area === 'customer')) return <div dir="rtl" className="flex min-h-screen flex-col bg-background lg:h-screen">
+  if (section === 'service' && !area) return <div dir="rtl" className="flex min-h-screen flex-col bg-background lg:h-screen">
     <header className="flex items-center justify-between gap-2 border-b border-border p-3">
       <Button variant="ghost" size="icon" aria-label="الرجوع" onClick={area ? () => setArea(null) : chooseSection}><ArrowRight /></Button>
       {area ? <span className="logo-fx"><img src={logo} alt="ACTES أكتس" className="h-10 w-auto" /></span> : <h1 className="text-base font-bold">{sectionLabels.service}</h1>}
       {area ? <span className="w-9" aria-hidden="true" /> : <span className="logo-fx"><img src={logo} alt="أكتس" className="h-9 w-auto" /></span>}
     </header>
-    {area === 'customer' ? <div className="min-h-0 flex-1"><CustomerExperience pw={pw} key="crm-customer" /></div> : <main className="mx-auto grid w-full max-w-md gap-3 p-6">
-      {services.map(item => <Button key={item.key} variant="outline" className="h-16 justify-start" onClick={() => setArea(item.key)}><Headphones />{item.label}</Button>)}
-    </main>}
+    <main className="mx-auto grid w-full max-w-md gap-3 p-6">
+      {serviceAreas.map(item => <Button key={item.key} variant="outline" className="h-16 justify-start" onClick={() => setArea(item.key)}><Headphones />{item.label}</Button>)}
+    </main>
   </div>;
   return <Dashboard key={`${section}-${area}-${salesArea}`} pw={pw} section={section} area={area ?? undefined} salesArea={salesArea ?? undefined} onBack={section === 'service' ? () => setArea(null) : section === 'sales' ? () => setSalesArea(null) : chooseSection} onLogout={onLogout} />;
 }

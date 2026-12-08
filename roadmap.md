@@ -7,3 +7,4 @@
 - [x] Support name + phone registered once, locked per device
 - [x] Reconnect Firebase Cloud Messaging, GitHub API and n8n in the new workspace
 - [ ] Scheduled jobs (study SMS check, daily GitHub backup) — waiting on owner's go-ahead
+- [x] Remove the duplicate «خدمة العملاء» button from «الخدمات والدعم الفني»; customer path lives in «إدارة المسارات»
