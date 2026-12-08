@@ -22,6 +22,13 @@ export interface BackStack {
 }
 
 const layerListeners = new Set<() => void>();
+let lastBackAt = 0;
+
+/** Records that the user just stepped back (Back button or an in-app back control). */
+export function markSteppedBack(): void { lastBackAt = Date.now(); }
+
+/** True right after a back step, so auto-advancing screens step back past themselves instead. */
+export function steppedBackRecently(ms = 1000): boolean { return Date.now() - lastBackAt < ms; }
 
 /** Subscribes to open/closed changes of any back layer; returns the unsubscribe function. */
 export function subscribeToBackLayers(fn: () => void): () => void {
@@ -54,6 +61,7 @@ export function createBackStack(win: BackWindowLike): BackStack {
     }
     const top = stack.pop();
     if (!top) return;
+    markSteppedBack();
     top.onBack();
     top.onPopped();
     notifyBackLayers();

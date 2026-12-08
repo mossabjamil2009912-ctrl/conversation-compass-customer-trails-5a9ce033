@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { visId } from "@/lib/customer-link";
+import { steppedBackRecently } from "@/lib/use-back-layer";
 
 type Mark = { id: string; kind: "b" | "p"; top: number; left: number; label: string };
 const HIDE_ATTR = "data-vis-hidden";
@@ -44,7 +45,8 @@ export function CustomerVisLayer({ editing, hidden, onToggle, children }: { edit
         if (off) {
           p.box.setAttribute(HIDE_ATTR, "");
           // A hidden page is skipped: its first choice is taken so the customer moves to the next page.
-          if (!skipped.current.has(p.box)) { skipped.current.add(p.box); const first = p.box.querySelector<HTMLButtonElement>("button:not([disabled])"); if (first) setTimeout(() => first.click(), 0); }
+          // Reached by stepping back: keep going back past it, otherwise Back would land here and jump forward again.
+          if (!skipped.current.has(p.box)) { skipped.current.add(p.box); if (steppedBackRecently()) setTimeout(() => window.history.back(), 0); else { const first = p.box.querySelector<HTMLButtonElement>("button:not([disabled])"); if (first) setTimeout(() => first.click(), 0); } }
         } else p.box.removeAttribute(HIDE_ATTR);
       }
       if (!editing) { setMarks((m) => (m.length ? [] : m)); return; }

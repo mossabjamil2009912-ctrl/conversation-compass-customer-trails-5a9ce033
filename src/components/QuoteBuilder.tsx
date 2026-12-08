@@ -14,7 +14,7 @@ import { EquationDetails } from "@/components/EquationDetails";
 import { HoursPicker } from "@/components/HoursPicker";
 import { dailyFromInput, hourlyProfile, nightPctFromHours, operatingHoursCount, type HourPeriod, type KwhUnit } from "@/lib/load-hours";
 import { inverterOptions, inverterOptionsForLoad, buildSystem, groupBySize, brandOf, BRAND_LABEL, type InvPick } from "@/lib/sizing";
-import { useBackLayer } from "@/lib/use-back-layer";
+import { markSteppedBack, useBackLayer } from "@/lib/use-back-layer";
 import { lvChoices, lvCatalogItem, lvBatOf, lvBatSizes, lvProtectionSwap, LV_BAT_LABELS, LV_SIZE_OF, type LvBatOpt } from "@/lib/lv-battery";
 import { applyStorage, hvCapacity, storageAvailable, STORAGE_LABELS, STORAGE_GROUPS, type StorageChoice, type StorageGroup } from "@/lib/storage";
 import { extraBundles, isExtraKey, MOUNT_PREFIX, offersExtras, type ExtraSel } from "@/lib/extra-bundles";
@@ -797,7 +797,7 @@ export function QuoteBuilder({ pw, initialCustomerId, userMode = false, customer
   const [shownOnce, setShownOnce] = useState(false);
   const unPick = () => { setDnPicked(false); if (!(path === "com" && comM === "kwh" && kwhUnit === "hour")) setDnMode(dnChosen === "hours" ? "hours" : "preset"); };
   const uBack = () => {
-    setMsg(null);
+    markSteppedBack(); setMsg(null);
     if (uQuote || uBat || uExtra) {
       if (uQuote && hasExtras) { applyExtras({ gnd: false, lp: false, mount: null, grid: false }, false); return setExtrasDone(false); }
       if (uExtra || (uQuote && (lvBat || hvBase))) return setBatDone(false);
