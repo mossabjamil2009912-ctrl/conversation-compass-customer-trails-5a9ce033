@@ -10,6 +10,8 @@ import { UserLoginForm } from "@/components/UserLoginForm";
 import logo from "@/assets/actes-logo.png";
 import { enterRememberedAdmin, rememberedAdmin } from "@/lib/remembered-admin";
 
+const HUB_ITEMS: [string, string][] = [["adminQuotes", "إرشيف عروض الإدارة"], ["customerQuotes", "إرشيف عروض العملاء"], ["customerSettings", "إعدادات مسار العملاء"], ["team", "فريق الإدارة"]];
+
 export function AccessLogin({ onOk }: { onOk: (mode: "user" | "admin", password: string, section: CrmSection) => void }) {
   const login = useServerFn(loginAccess);
   const [section, setSection] = useState<CrmSection | null>(null);
@@ -17,12 +19,13 @@ export function AccessLogin({ onOk }: { onOk: (mode: "user" | "admin", password:
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [userPath, setUserPath] = useState<"admin" | "customer" | null>(null);
+  const [hubView, setHubView] = useState<string | null>(null);
   const [holding, setHolding] = useState(false);
   const holdTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const WRONG = "تعذر الدخول؛ تحقق من كلمة المرور والاتصال";
   const submit = async (sec: CrmSection) => {
     setBusy(true); setError("");
-    try { const result = await login({ data: { mode: "admin", password } }); onOk(result.mode, password, sec); }
+    try { const result = await login({ data: { mode: "admin", password } }); if (sec === "user" && hubView) sessionStorage.setItem("actes_hub_view", hubView); onOk(result.mode, password, sec); }
     catch { setError(WRONG); }
     finally { setBusy(false); }
   };
@@ -42,7 +45,7 @@ export function AccessLogin({ onOk }: { onOk: (mode: "user" | "admin", password:
         {(['sales', 'service', 'user', 'admin'] as const).map((item) => {
           const Icon = item === 'sales' ? ShoppingCart : item === 'service' ? Headphones : item === 'user' ? User : ShieldCheck;
           return <Button key={item} variant={section === item ? 'default' : 'outline'} className="h-14 justify-start px-5" aria-pressed={section === item} disabled={busy} onClick={async () => {
-            setSection(item); setPassword(item === 'admin' || item === 'user' ? (rememberedAdmin() ?? '') : ''); setUserPath(null); setError('');
+            setSection(item); setPassword(item === 'admin' || item === 'user' ? (rememberedAdmin() ?? '') : ''); setUserPath(null); setHubView(null); setError('');
             if (item === 'admin' || item === 'user') return;
             setBusy(true);
             try {
@@ -53,18 +56,21 @@ export function AccessLogin({ onOk }: { onOk: (mode: "user" | "admin", password:
           }}><Icon />{sectionLabels[item]}</Button>;
         })}
       </div>
-      {section === 'user' && !busy && <div className="grid grid-cols-2 gap-2">
-        <Button variant={userPath === 'admin' ? 'default' : 'outline'} onClick={() => setUserPath('admin')}>مسار الإدارة</Button>
-        <Button variant="outline" asChild><Link to="/customer">مسار العملاء</Link></Button>
+      {section === 'user' && !busy && <div className="grid gap-2">
+        <div className="grid grid-cols-2 gap-2">
+          <Button variant={userPath === 'admin' ? 'default' : 'outline'} onClick={() => { setUserPath('admin'); setHubView(null); }}>مسار الإدارة</Button>
+          <Button variant="outline" asChild><Link to="/customer">مسار العملاء</Link></Button>
+        </div>
+        {HUB_ITEMS.map(([k, l]) => <Button key={k} variant={hubView === k ? 'default' : 'outline'} className="justify-start" onClick={() => { setHubView(k); setUserPath(null); setError(''); }}>{l}</Button>)}
       </div>}
       {section === 'user' && userPath === 'admin' && !busy && <UserLoginForm onOk={() => onOk('user', '', 'user')} />}
-      {section && !(section === 'user' && userPath === 'admin') && !busy && <form className="space-y-3" onSubmit={async (e) => {
+      {section && !(section === 'user' && !hubView) && !busy && <form className="space-y-3" onSubmit={async (e) => {
         e.preventDefault();
         // Administrator entry opens only with a 3-second press on the button.
         if (section === "admin" || section === "user") { setError(WRONG); return; }
         await submit(section);
       }}>
-        <label htmlFor="access-password" className="block text-sm font-semibold">{section === "user" ? "الأرشيفات والإعدادات والفريق — كلمة مرور المسؤول" : "كلمة مرور المسؤول"}</label>
+        <label htmlFor="access-password" className="block text-sm font-semibold">{section === "user" && hubView ? `${HUB_ITEMS.find(x => x[0] === hubView)![1]} — كلمة مرور المسؤول` : "كلمة مرور المسؤول"}</label>
         <div className="relative"><Lock className="absolute right-3 top-3 h-4 w-4 text-muted-foreground" /><input id="access-password" type="password" autoComplete="current-password" autoFocus value={password} onChange={(e) => setPassword(e.target.value)} className="h-10 w-full rounded-md border border-input bg-background pr-9 pl-3 outline-none focus:ring-2 focus:ring-ring" /></div>
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
         <Button type="submit" className="relative w-full overflow-hidden select-none" disabled={busy || !password}

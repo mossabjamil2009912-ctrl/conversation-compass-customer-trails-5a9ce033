@@ -17,7 +17,8 @@ const items: { k: HubView; l: string; i: typeof Users }[] = [
 
 /** «إدارة المسارات» after the administrator password: archives, customer-path settings and the team. */
 export function PathsHub({ pw, onBack }: { pw: string; onBack: () => void }) {
-  const [view, setView] = useState<HubView | null>(null);
+  const [view, setViewRaw] = useState<HubView | null>(() => (typeof window !== "undefined" ? sessionStorage.getItem("actes_hub_view") as HubView | null : null) ?? "adminQuotes");
+  const setView = (v: HubView | null) => { if (v === null) { sessionStorage.removeItem("actes_hub_view"); onBack(); } else setViewRaw(v); };
   const [edit, setEdit] = useState(false);
   const page = view === "customerQuotes" || view === "customerSettings";
   useBackLayer(page, () => setView(null));
