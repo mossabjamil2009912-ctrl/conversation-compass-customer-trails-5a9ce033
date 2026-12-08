@@ -1,4 +1,6 @@
 # Roadmap
+- [ ] Open the direct engineers link without a password, retaining protected staff actions
+- [ ] Reconnect Firebase Cloud Messaging, GitHub API and n8n in the current workspace
 - [x] Create direct internal engineers portal link and verify login
 - [x] Remove old public portal and self-registration screens, retaining engineer data
 - [x] Split sales into conversations/orders and catalog/prices screens; verify navigation

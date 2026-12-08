@@ -6,7 +6,7 @@ import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Phone, MessageCircle, Copy, Search, Plus, Trash2, Pencil, BadgeCheck, UserPlus, ArrowRight, GraduationCap, MapPin, Clock, Star, X, ChevronLeft, Users } from "lucide-react";
-import { actsAdminData, actsSetEngineer, actsUpdateRequest, actsModerate, actsSaveEngineer, actsDeleteEngineer, actsDeleteRequest } from "@/lib/acts.functions";
+import { actsAdminData, actsListEngineers, actsSetEngineer, actsUpdateRequest, actsModerate, actsSaveEngineer, actsDeleteEngineer, actsDeleteRequest } from "@/lib/acts.functions";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { offlineQuery } from "@/lib/offline-cache";
 import { REQ_STATUS, ENG_STATUS, SPECIALTIES, GOVERNORATES, ALL_SERVICES } from "@/lib/acts-data";
@@ -17,10 +17,14 @@ const card = "rounded-lg border border-border bg-card p-3 text-sm";
 const sm = "h-auto min-h-8 rounded-md border px-2.5 py-1 text-xs font-medium";
 const linkBtn = "h-auto inline-flex items-center gap-1 rounded-md border border-border px-2 py-1.5 text-[11px] text-muted-foreground hover:border-primary hover:text-primary";
 
-export function ActsAdmin({ pw, onOpenChat }: { pw: string; onOpenChat?: ((phone: string, name: string) => void) | undefined }) {
+export function ActsAdmin({ pw, onOpenChat }: { pw?: string; onOpenChat?: ((phone: string, name: string) => void) | undefined }) {
   const load = useServerFn(actsAdminData);
+  const publicLoad = useServerFn(actsListEngineers);
   const qc = useQueryClient();
-  const { data, isLoading, error } = useQuery(offlineQuery({ queryKey: ["acts-admin"], queryFn: () => load({ data: { pw } }) }));
+  const adminQuery = useQuery(offlineQuery({ queryKey: ["acts-admin"], enabled: !!pw, queryFn: () => { if (!pw) throw new Error("غير مصرح"); return load({ data: { pw } }); } }));
+  const publicQuery = useQuery({ queryKey: ["acts-public-engineers"], enabled: !pw, queryFn: () => publicLoad() });
+  const isLoading = pw ? adminQuery.isLoading : publicQuery.isLoading;
+  const error = pw ? adminQuery.error : publicQuery.error;
   const refresh = () => qc.invalidateQueries({ queryKey: ["acts-admin"] });
   const [regs, setRegs] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
@@ -29,10 +33,11 @@ export function ActsAdmin({ pw, onOpenChat }: { pw: string; onOpenChat?: ((phone
   const [edit, setEdit] = useState<Eng | "new" | null>(null);
   useBackLayer(regs, () => setRegs(false));
   useBackLayer(open !== null, () => setOpen(null));
-  const d: Data = data ?? { engineers: [], requests: [], reviews: [], reports: [] };
+  const publicEngineers: Eng[] = (publicQuery.data ?? []).map((e) => ({ ...e, status: "approved", phone: "", email: null, added_via: null, extra_locations: [], created_at: "", updated_at: "", reject_reason: null }));
+  const d: Data = pw ? adminQuery.data ?? { engineers: [], requests: [], reviews: [], reports: [] } : { engineers: publicEngineers, requests: [], reviews: [], reports: [] };
   const pending = engineersForPortal(d.engineers, "pending");
   const approved = engineersForPortal(d.engineers, "approved");
-  const rating = (id: string) => { const r = d.reviews.filter((v) => v.engineer_id === id && !v.hidden); return { avg: r.length ? r.reduce((s, v) => s + v.rating, 0) / r.length : 0, count: r.length }; };
+  const rating = (id: string) => { if (!pw) { const e = publicQuery.data?.find((v) => v.id === id); return { avg: e?.avg ?? 0, count: e?.count ?? 0 }; } const r = d.reviews.filter((v) => v.engineer_id === id && !v.hidden); return { avg: r.length ? r.reduce((s, v) => s + v.rating, 0) / r.length : 0, count: r.length }; };
   const shown = approved.filter((e) => !q || `${e.name} ${e.specialty ?? ""} ${e.governorate ?? ""} ${e.city ?? ""}`.includes(q)).sort((x, y) => rating(y.id).avg - rating(x.id).avg);
   const openEng = d.engineers.find((e) => e.id === open);
   const copy = (path: string) => { void navigator.clipboard.writeText(`${window.location.origin}${path}`); setCopied(path); setTimeout(() => setCopied(null), 1500); };
@@ -43,15 +48,15 @@ export function ActsAdmin({ pw, onOpenChat }: { pw: string; onOpenChat?: ((phone
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-secondary text-secondary-foreground"><BadgeCheck className="h-5 w-5" /></span>
           <div><h2 className="text-lg font-bold text-foreground">بوابة المهندسين</h2><p className="mt-0.5 text-xs text-muted-foreground">الخدمات والدعم الفني</p></div>
         </div>
-        <Button variant="outline" type="button" onClick={() => setEdit("new")} className="h-9 gap-1.5 border-border bg-card text-foreground"><Plus className="h-4 w-4" />إضافة مهندس</Button>
+        {pw && <Button variant="outline" type="button" onClick={() => setEdit("new")} className="h-9 gap-1.5 border-border bg-card text-foreground"><Plus className="h-4 w-4" />إضافة مهندس</Button>}
       </header>
       <div className="flex gap-1 border-b border-border" role="tablist" aria-label="سجل المهندسين">
         <Button variant="ghost" role="tab" aria-selected={!regs} onClick={() => setRegs(false)} className={`h-11 flex-1 rounded-none border-b-2 px-2 text-xs sm:flex-none sm:px-4 sm:text-sm ${!regs ? "border-primary font-bold text-foreground" : "border-transparent text-muted-foreground"}`}><BadgeCheck className="h-4 w-4" />المعتمدون<span className="min-w-6 rounded-md bg-secondary px-1.5 py-0.5 text-xs tabular-nums text-secondary-foreground">{approved.length}</span></Button>
-        <Button variant="ghost" role="tab" aria-selected={regs} onClick={() => setRegs(true)} className={`h-11 flex-1 rounded-none border-b-2 px-2 text-xs sm:flex-none sm:px-4 sm:text-sm ${regs ? "border-primary font-bold text-foreground" : "border-transparent text-muted-foreground"}`}><UserPlus className="h-4 w-4" />طلبات التسجيل<span className={`min-w-6 rounded-md px-1.5 py-0.5 text-xs tabular-nums ${pending.length ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground"}`}>{pending.length}</span></Button>
+        {pw && <Button variant="ghost" role="tab" aria-selected={regs} onClick={() => setRegs(true)} className={`h-11 flex-1 rounded-none border-b-2 px-2 text-xs sm:flex-none sm:px-4 sm:text-sm ${regs ? "border-primary font-bold text-foreground" : "border-transparent text-muted-foreground"}`}><UserPlus className="h-4 w-4" />طلبات التسجيل<span className={`min-w-6 rounded-md px-1.5 py-0.5 text-xs tabular-nums ${pending.length ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground"}`}>{pending.length}</span></Button>}
       </div>
       {isLoading && <div className="grid animate-pulse gap-2.5 sm:grid-cols-2 xl:grid-cols-3" aria-label="جارٍ تحميل المهندسين">{[0, 1, 2].map((i) => <div key={i} className="h-32 rounded-lg border border-border bg-muted/50" />)}</div>}
       {error && <p role="alert" className="rounded-lg border border-destructive/20 bg-destructive/5 p-3 text-sm text-destructive">{(error as Error).message}</p>}
-      {regs ? <EngList onOpenChat={onOpenChat} onEdit={setEdit} pw={pw} rows={pending} refresh={refresh} empty={isLoading ? "" : "لا توجد طلبات تسجيل جديدة."} /> : <>
+      {regs && pw ? <EngList onOpenChat={onOpenChat} onEdit={setEdit} pw={pw} rows={pending} refresh={refresh} empty={isLoading ? "" : "لا توجد طلبات تسجيل جديدة."} /> : <>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="relative w-full sm:max-w-sm"><Search className="pointer-events-none absolute right-3 top-3 h-4 w-4 text-muted-foreground" /><input aria-label="البحث في المهندسين" className="h-10 w-full rounded-lg border border-input bg-card py-2 pl-9 pr-9 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring/40" placeholder="الاسم، التخصص، المحافظة" value={q} onChange={(e) => setQ(e.target.value)} />{q && <Button variant="ghost" size="icon" aria-label="مسح البحث" onClick={() => setQ("")} className="absolute left-1 top-1 h-8 w-8"><X /></Button>}</div>
           <span className="text-xs text-muted-foreground">{shown.length} مهندس</span>
@@ -79,7 +84,7 @@ export function ActsAdmin({ pw, onOpenChat }: { pw: string; onOpenChat?: ((phone
       </>}
       <footer className="flex flex-wrap items-center gap-2 border-t border-border pt-3">
         <Button variant="ghost" type="button" onClick={() => copy("/engineers")} className={linkBtn}><Copy className="h-3 w-3" />{copied === "/engineers" ? "تم النسخ" : "رابط البوابة"}</Button>
-        <Button variant="ghost" type="button" onClick={() => copy("/acts/add")} className={linkBtn}><Copy className="h-3 w-3" />{copied === "/acts/add" ? "تم النسخ" : "رابط إضافة مهندس"}</Button>
+        {pw && <Button variant="ghost" type="button" onClick={() => copy("/acts/add")} className={linkBtn}><Copy className="h-3 w-3" />{copied === "/acts/add" ? "تم النسخ" : "رابط إضافة مهندس"}</Button>}
       </footer>
       {openEng && <div className="fixed inset-0 z-40 flex items-end justify-center bg-foreground/40 p-0 sm:items-center sm:p-4" onClick={() => setOpen(null)}>
         <div dir="rtl" className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-t-lg bg-card p-4 pb-24 shadow-2xl sm:rounded-lg" onClick={(ev) => ev.stopPropagation()}>
@@ -87,13 +92,13 @@ export function ActsAdmin({ pw, onOpenChat }: { pw: string; onOpenChat?: ((phone
           <EngList onOpenChat={onOpenChat} onEdit={(x) => { setOpen(null); setEdit(x); }} pw={pw} rows={[openEng]} refresh={refresh} empty="" startOpen />
         </div>
       </div>}
-      {edit === "new" && <AdminAddEngineer pw={pw} onClose={() => setEdit(null)} onSaved={() => { refresh(); setEdit(null); }} />}
-      {edit && edit !== "new" && <EngForm pw={pw} eng={edit} onClose={() => setEdit(null)} refresh={refresh} />}
+      {pw && edit === "new" && <AdminAddEngineer pw={pw} onClose={() => setEdit(null)} onSaved={() => { refresh(); setEdit(null); }} />}
+      {pw && edit && edit !== "new" && <EngForm pw={pw} eng={edit} onClose={() => setEdit(null)} refresh={refresh} />}
     </div>
   );
 }
 
-function EngList({ pw, rows, refresh, empty, onOpenChat, onEdit, startOpen }: { startOpen?: boolean; pw: string; rows: Data["engineers"]; refresh: () => void; empty: string; onEdit: (e: Eng) => void; onOpenChat?: ((phone: string, name: string) => void) | undefined }) {
+function EngList({ pw, rows, refresh, empty, onOpenChat, onEdit, startOpen }: { startOpen?: boolean; pw?: string | undefined; rows: Data["engineers"]; refresh: () => void; empty: string; onEdit: (e: Eng) => void; onOpenChat?: ((phone: string, name: string) => void) | undefined }) {
   const set = useServerFn(actsSetEngineer);
   const del = useServerFn(actsDeleteEngineer);
   const [open, setOpen] = useState<string | null>(startOpen ? rows[0]?.id ?? null : null);
@@ -101,8 +106,9 @@ function EngList({ pw, rows, refresh, empty, onOpenChat, onEdit, startOpen }: { 
   const [busy, setBusy] = useState(false);
   useBackLayer(!startOpen && open !== null, () => setOpen(null));
   useBackLayer(confirm !== null, () => setConfirm(null));
-  const doDel = async () => { if (!confirm) return; setBusy(true); try { await del({ data: { pw, id: confirm.id } }); setConfirm(null); refresh(); } finally { setBusy(false); } };
+  const doDel = async () => { if (!confirm || !pw) return; setBusy(true); try { await del({ data: { pw, id: confirm.id } }); setConfirm(null); refresh(); } finally { setBusy(false); } };
   const act = async (id: string, status: "approved" | "rejected" | "suspended" | "pending") => {
+    if (!pw) return;
     const reason = status === "rejected" ? window.prompt("سبب الرفض") : null;
     if (status === "rejected" && reason === null) return;
     await set({ data: { pw, id, status, reject_reason: reason } }); refresh();
@@ -123,14 +129,14 @@ function EngList({ pw, rows, refresh, empty, onOpenChat, onEdit, startOpen }: { 
         {projects.map((p, i) => <div key={i}><b>{p.title}</b> — {p.desc}<div className="flex gap-1">{p.images.map((u) => <a key={u} href={u} target="_blank" rel="noreferrer"><img src={u} alt="" className="h-12 w-12 rounded object-cover" /></a>)}</div></div>)}
         {e.reject_reason && <p className="text-destructive">سبب الرفض: {e.reject_reason}</p>}
       </div>}
-      <div className="mt-3 flex flex-wrap gap-1.5 border-t border-border pt-3">
+      {pw && <div className="mt-3 flex flex-wrap gap-1.5 border-t border-border pt-3">
         {e.status !== "approved" && <Button variant="ghost" className={`${sm} border-primary bg-primary text-primary-foreground`} onClick={() => act(e.id, "approved")}>اعتماد</Button>}
         <Button variant="ghost" className={`${sm} inline-flex items-center gap-1 border-border`} onClick={() => onEdit(e)}><Pencil className="h-3 w-3" />تعديل</Button>
         {e.phone && <Button variant="ghost" className={`${sm} inline-flex items-center gap-1 border-primary text-primary`} onClick={() => e.phone && onOpenChat?.(e.phone, e.name)}><MessageCircle className="h-3 w-3" />فتح محادثة واتساب</Button>}
         {e.status === "pending" && <Button variant="outline" size="sm" className="text-destructive" onClick={() => act(e.id, "rejected")}>رفض</Button>}
         {e.status === "approved" && <Button variant="ghost" className={`${sm} border-border`} onClick={() => act(e.id, "suspended")}>إيقاف</Button>}
         <Button variant="ghost" className={`${sm} inline-flex items-center gap-1 border-destructive text-destructive`} onClick={() => setConfirm(e)}><Trash2 className="h-3 w-3" />حذف</Button>
-      </div>
+      </div>}
     </div>;
   })}
     {confirm && <div className="fixed inset-0 z-[100] flex items-center justify-center bg-foreground/40 p-4 backdrop-blur-sm" onClick={() => !busy && setConfirm(null)}>

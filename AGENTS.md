@@ -45,7 +45,7 @@ use the editor.
 - Share CustomerExperience between the public customer route and CRM previews, but only public entry creates a customer session. Why: previews must not replace the administrator session.
 
 - CRM engineers portal uses ActsAdmin for approved profiles and pending registration requests. Why: the staff portal manages engineers without exposing customer service workflows.
-- The direct /engineers entry reuses the CRM Dashboard and AccessLogin with server-verified remembered administrator login. Why: the shared portal must retain its existing permissions and features without duplicated screens.
+- The direct /engineers entry renders ActsAdmin in public read-only mode using actsListEngineers; private registrations and CRUD remain in authenticated CRM mode. Why: the shared link opens without credentials without exposing staff data or granting anonymous administrative access.
 - Assistant dismissal stops voice input/output and clears its file layer; file dismissal returns to the existing conversation. Why: each close control must affect only its intended layer without sending speech after closing.
 - Returning user entry shares remembered-user identity restoration through UserLoginForm and always revalidates with loginAccess; explicit user logout forgets it. Why: skip repeated entry without trusting browser storage as permission.
 - Customer app install: `/customer` swaps the manifest link to `public/customer.webmanifest` (start/scope `/customer`, ACTES logo icons); SMS viewer app button always opens `/customer`. Why: customers install the customer-service app, not the staff system.
